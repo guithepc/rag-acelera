@@ -2,6 +2,8 @@
 
 Chat no estilo ChatGPT que tira dúvidas sobre o [Acelera Dev](https://aceleradev.com.br) e ajuda a pessoa a decidir se o curso é para ela.
 
+Como funciona por dentro (prompt caching agora, RAG com banco vetorial depois): [docs/arquitetura.md](docs/arquitetura.md).
+
 ## Rodar localmente
 
 Pré-requisitos: [uv](https://docs.astral.sh/uv/) e Docker.
