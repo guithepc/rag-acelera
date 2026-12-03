@@ -1,6 +1,6 @@
 import pytest
 
-from llm_acelera.avaliar_busca import metricas, posicao_do_acerto
+from rag_acelera.avaliar_busca import metricas, posicao_do_acerto
 
 
 def test_acerto_e_a_posicao_do_primeiro_esperado() -> None:

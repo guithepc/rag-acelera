@@ -3,9 +3,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from llm_acelera.conteudo import ConteudoInvalidoError, carregar_base
-from llm_acelera.indice import Resultado
-from llm_acelera.prompt import formatar_pedacos, montar_prompt_fixo_rag, montar_prompt_sistema
+from rag_acelera.conteudo import ConteudoInvalidoError, carregar_base
+from rag_acelera.indice import Resultado
+from rag_acelera.prompt import formatar_pedacos, montar_prompt_fixo_rag, montar_prompt_sistema
 
 
 def _trocar_campanha(conteudo: Path, campanha: str) -> None:

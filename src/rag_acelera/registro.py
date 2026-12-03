@@ -3,7 +3,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
-from llm_acelera.agente import Uso
+from rag_acelera.agente import Uso
 
 TAMANHO_MAXIMO_PERGUNTA = 500
 

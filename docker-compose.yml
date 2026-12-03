@@ -1,3 +1,5 @@
+name: rag-acelera
+
 services:
   db:
     image: pgvector/pgvector:pg17

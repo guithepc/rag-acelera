@@ -12,9 +12,9 @@ from anthropic.types.beta import (
     BetaUserMessageParam,
 )
 
-from llm_acelera.busca import Recuperacao, Recuperador
-from llm_acelera.embeddings import custo_embedding_usd
-from llm_acelera.prompt import formatar_pedacos
+from rag_acelera.busca import Recuperacao, Recuperador
+from rag_acelera.embeddings import custo_embedding_usd
+from rag_acelera.prompt import formatar_pedacos
 
 Papel = Literal["user", "assistant"]
 Esforco = Literal["low", "medium", "high", "xhigh", "max"]

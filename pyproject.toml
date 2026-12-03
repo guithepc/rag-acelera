@@ -1,5 +1,5 @@
 [project]
-name = "llm-acelera"
+name = "rag-acelera"
 version = "0.1.0"
 description = "Chat que tira dúvidas sobre o Acelera Dev"
 authors = [

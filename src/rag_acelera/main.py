@@ -11,13 +11,13 @@ from psycopg import Error as ErroBanco
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, Field, model_validator
 
-from llm_acelera.agente import Agente, Fim, Mensagem, Papel, Respondedor, Trecho
-from llm_acelera.busca import RecuperadorPostgres
-from llm_acelera.config import ler_config
-from llm_acelera.conteudo import carregar_base
-from llm_acelera.embeddings import EmbedderOpenAI
-from llm_acelera.prompt import montar_prompt_fixo_rag, montar_prompt_sistema
-from llm_acelera.registro import Registro
+from rag_acelera.agente import Agente, Fim, Mensagem, Papel, Respondedor, Trecho
+from rag_acelera.busca import RecuperadorPostgres
+from rag_acelera.config import ler_config
+from rag_acelera.conteudo import carregar_base
+from rag_acelera.embeddings import EmbedderOpenAI
+from rag_acelera.prompt import montar_prompt_fixo_rag, montar_prompt_sistema
+from rag_acelera.registro import Registro
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +67,7 @@ def criar_agente_padrao() -> tuple[Respondedor, Registro]:
 
 
 def create_app(agente: Respondedor | None = None, registro: Registro | None = None) -> FastAPI:
-    app = FastAPI(title="LLM Acelera")
+    app = FastAPI(title="RAG Acelera")
     estado: dict[str, tuple[Respondedor, Registro | None]] = {}
 
     def dependencias() -> tuple[Respondedor, Registro | None]:

@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from llm_acelera.conteudo import Documento, carregar_documentos_publicos
-from llm_acelera.pedacos import quebrar_em_pedacos
+from rag_acelera.conteudo import Documento, carregar_documentos_publicos
+from rag_acelera.pedacos import quebrar_em_pedacos
 
 FAQ = """\
 # Perguntas frequentes

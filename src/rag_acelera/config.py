@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast, get_args
 
-from llm_acelera.agente import Esforco
-from llm_acelera.busca import TOP_K_PADRAO
-from llm_acelera.embeddings import MODELO_PADRAO
-from llm_acelera.indice import PESO_TEXTO_PADRAO
+from rag_acelera.agente import Esforco
+from rag_acelera.busca import TOP_K_PADRAO
+from rag_acelera.embeddings import MODELO_PADRAO
+from rag_acelera.indice import PESO_TEXTO_PADRAO
 
 ModoBase = Literal["rag", "contexto"]
 

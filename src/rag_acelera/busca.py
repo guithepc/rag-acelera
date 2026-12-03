@@ -7,8 +7,8 @@ from typing import Protocol
 
 from psycopg_pool import AsyncConnectionPool
 
-from llm_acelera.embeddings import Embedder
-from llm_acelera.indice import PESO_TEXTO_PADRAO, Resultado, buscar
+from rag_acelera.embeddings import Embedder
+from rag_acelera.indice import PESO_TEXTO_PADRAO, Resultado, buscar
 
 TOP_K_PADRAO = 5
 MENSAGENS_NA_CONSULTA = 2

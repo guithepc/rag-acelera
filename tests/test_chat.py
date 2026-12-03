@@ -7,9 +7,9 @@ import httpx2
 import pytest
 from anthropic import APIConnectionError
 
-from llm_acelera.agente import Evento, Fim, Mensagem, Respondedor, Trecho, Uso, custo_usd
-from llm_acelera.main import create_app
-from llm_acelera.registro import Registro
+from rag_acelera.agente import Evento, Fim, Mensagem, Respondedor, Trecho, Uso, custo_usd
+from rag_acelera.main import create_app
+from rag_acelera.registro import Registro
 
 USO = Uso(
     modelo="claude-haiku-5-5",

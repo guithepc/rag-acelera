@@ -2,7 +2,7 @@
 
 Rode sempre que o conteúdo mudar:
 
-    uv run --env-file .env python -m llm_acelera.ingestao
+    uv run --env-file .env python -m rag_acelera.ingestao
 
 O que é privado é descartado no carregador (`carregar_documentos_publicos`), antes de
 qualquer chunking ou chamada à OpenAI. Rodar de novo sem mudanças não gera embedding nenhum.
@@ -15,11 +15,11 @@ import sys
 from openai import AsyncOpenAI
 from psycopg import AsyncConnection
 
-from llm_acelera.config import ler_config
-from llm_acelera.conteudo import carregar_documentos_publicos
-from llm_acelera.embeddings import EmbedderOpenAI, custo_embedding_usd
-from llm_acelera.indice import ResumoIngestao, criar_esquema, sincronizar
-from llm_acelera.pedacos import quebrar_em_pedacos
+from rag_acelera.config import ler_config
+from rag_acelera.conteudo import carregar_documentos_publicos
+from rag_acelera.embeddings import EmbedderOpenAI, custo_embedding_usd
+from rag_acelera.indice import ResumoIngestao, criar_esquema, sincronizar
+from rag_acelera.pedacos import quebrar_em_pedacos
 
 
 async def ingerir() -> ResumoIngestao:
