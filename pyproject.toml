@@ -6,6 +6,7 @@ authors = [
     { name = "Guilherme Pessoa", email = "77997696+guithepc@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
+license = "MIT"
 dependencies = [
     "anthropic>=2.12.0",
     "fastapi>=0.165.0",

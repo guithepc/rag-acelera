@@ -174,3 +174,7 @@ uv run pytest
 ## Content
 
 The course content **is not in this repository**. It lives in a private folder (`CONTENT_DIR`, see `.env.example`), and only its public part is indexed. Tests use fictitious content.
+
+## License
+
+Code under the [MIT License](LICENSE). The Acelera Dev name, logo and course content are not covered by this license.
