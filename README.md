@@ -71,6 +71,18 @@ With a warm cache both tie, because ~70% of the cost is the generated answer, no
 
 Claude's four slips were soft ("a lot of people do X"). The open models invented lesson numbers, attributed a guest lesson to the wrong module and promised individual support the course does not offer. At ~1,000 questions a month the cheaper model saves about US$ 11, which is not worth a sales chat that makes things up. Groq stays one setting away (`CHAT_PROVIDER=groq`).
 
+**Which Claude.** Same 20 questions, same retrieval, same prompt, `effort=low`, judged by Opus 5.5:
+
+| | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
+|---|---|---|---|
+| Claims about the course backed by the material | 99% (168/170) | **99%** (184/185) | 94% (135/143) |
+| Answers with at least one hallucination | 2/20 | **1/20** | 7/20 |
+| Judge score, 1 to 5 | 4.66 | 4.61 | 4.50 |
+| Cost per answer | US$ 0.0109 | US$ 0.0051 | **US$ 0.0003** |
+| First word (p50) | 1.10 s | 0.55 s | **0.41 s** |
+
+Sonnet matches Opus at half the cost and twice the speed. Haiku is 36x cheaper than Opus but misplaces lessons and states things the facts leave open (for example "no certificate" when the facts say nothing).
+
 ### Cache
 
 The fixed part of the prompt (persona, rules and facts) comes first and is marked for caching; the chunks and the conversation come after. Price, guarantee and offer live in the fixed part and **never come from retrieval**, so a bad retrieval cannot bring back a wrong price.
