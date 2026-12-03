@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from anthropic import APIError, AsyncAnthropic
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from openai import AsyncOpenAI, OpenAIError
@@ -19,6 +19,7 @@ from rag_acelera.agent import Agent, Done, Message, Responder, Role, TextDelta
 from rag_acelera.config import load_config
 from rag_acelera.content import load_knowledge_base
 from rag_acelera.embeddings import OpenAIEmbedder
+from rag_acelera.limits import DailyBudget, Limited, Limits, RateLimiter, contact_text
 from rag_acelera.openai_compatible import GROQ_BASE_URL, OpenAICompatibleAgent
 from rag_acelera.page import page_data
 from rag_acelera.prompt import build_full_context_prompt, build_rag_fixed_prompt
@@ -54,6 +55,7 @@ class Services:
     responder: Responder
     usage_log: UsageLog | None
     page: dict[str, Any]
+    limits: Limits
 
 
 def build_default_services() -> Services:
@@ -88,20 +90,31 @@ def build_default_services() -> Services:
             max_tokens=config.max_tokens,
             retriever=retriever,
         )
-    return Services(agent, UsageLog(config.usage_log_file), page_data(kb))
+    limits = Limits(
+        rate=RateLimiter(config.rate_limit_per_minute, config.rate_limit_per_day)
+        if config.rate_limit_per_minute or config.rate_limit_per_day
+        else None,
+        budget=DailyBudget(config.daily_spend_limit_usd, config.usage_log_file)
+        if config.daily_spend_limit_usd
+        else None,
+        trust_proxy=config.trust_proxy,
+        contact=contact_text(kb.facts),
+    )
+    return Services(agent, UsageLog(config.usage_log_file), page_data(kb), limits)
 
 
 def create_app(
     agent: Responder | None = None,
     usage_log: UsageLog | None = None,
     page: dict[str, Any] | None = None,
+    limits: Limits | None = None,
 ) -> FastAPI:
     app = FastAPI(title="RAG Acelera")
     loaded: list[Services] = []
 
     def services() -> Services:
         if not loaded:
-            given = Services(agent, usage_log, page or {}) if agent else None
+            given = Services(agent, usage_log, page or {}, limits or Limits()) if agent else None
             loaded.append(given or build_default_services())
         return loaded[0]
 
@@ -114,11 +127,15 @@ def create_app(
         return services().page
 
     @app.post("/chat")
-    def chat(request: ChatRequest) -> StreamingResponse:
+    def chat(request: ChatRequest, http: Request) -> StreamingResponse:
         s = services()
+        if limited := s.limits.check(http):
+            logger.warning("chat limited: %s", limited)
+            return StreamingResponse(_limited(s.limits, limited), media_type="text/event-stream")
         messages = [Message(m.role, m.content) for m in request.messages]
         return StreamingResponse(
-            _events(s.responder, s.usage_log, messages), media_type="text/event-stream"
+            _events(s.responder, s.usage_log, s.limits, messages),
+            media_type="text/event-stream",
         )
 
     # Mounted last so the API routes above win over the static files.
@@ -127,7 +144,7 @@ def create_app(
 
 
 async def _events(
-    responder: Responder, usage_log: UsageLog | None, messages: list[Message]
+    responder: Responder, usage_log: UsageLog | None, limits: Limits, messages: list[Message]
 ) -> AsyncIterator[str]:
     answer: list[str] = []
     try:
@@ -137,6 +154,7 @@ async def _events(
                     answer.append(text)
                     yield _sse({"type": "text", "text": text})
                 case Done(usage=usage):
+                    limits.record(usage)
                     if usage_log:
                         usage_log.write(messages[-1].content, "".join(answer), usage)
                     yield _sse({"type": "done", "model": usage.model, "cost_usd": usage.cost_usd})
@@ -146,6 +164,12 @@ async def _events(
     except (OpenAIError, PsycopgError):
         logger.exception("retrieval failed (embeddings or database)")
         yield _sse({"type": "error", "text": ERROR_REPLY})
+
+
+async def _limited(limits: Limits, limited: Limited) -> AsyncIterator[str]:
+    """A limit is not an error for the lead: a normal reply, flagged in the done event."""
+    yield _sse({"type": "text", "text": limits.reply(limited)})
+    yield _sse({"type": "done", "limited": "budget" if limited == "budget" else "rate"})
 
 
 def _sse(data: dict[str, object]) -> str:

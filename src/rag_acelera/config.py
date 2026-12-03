@@ -24,6 +24,10 @@ class Config:
     embedding_model: str
     top_k: int
     text_weight: float
+    rate_limit_per_minute: int
+    rate_limit_per_day: int
+    daily_spend_limit_usd: float
+    trust_proxy: bool
 
 
 def load_config() -> Config:
@@ -53,4 +57,8 @@ def load_config() -> Config:
         embedding_model=os.environ.get("EMBEDDING_MODEL", DEFAULT_MODEL),
         top_k=int(os.environ.get("RAG_TOP_K", str(DEFAULT_TOP_K))),
         text_weight=float(os.environ.get("RAG_TEXT_WEIGHT", str(DEFAULT_TEXT_WEIGHT))),
+        rate_limit_per_minute=int(os.environ.get("RATE_LIMIT_PER_MINUTE", "5")),
+        rate_limit_per_day=int(os.environ.get("RATE_LIMIT_PER_DAY", "50")),
+        daily_spend_limit_usd=float(os.environ.get("DAILY_SPEND_LIMIT_USD", "5")),
+        trust_proxy=os.environ.get("TRUST_PROXY", "false").lower() in ("1", "true", "yes"),
     )
