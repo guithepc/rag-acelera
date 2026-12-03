@@ -16,10 +16,10 @@ import psycopg
 import pytest
 from psycopg import AsyncConnection, sql
 
-from llm_acelera.conteudo import Documento
-from llm_acelera.embeddings import DIMENSOES, Embeddings
-from llm_acelera.indice import buscar, criar_esquema, sincronizar
-from llm_acelera.pedacos import Pedaco, quebrar_em_pedacos
+from rag_acelera.conteudo import Documento
+from rag_acelera.embeddings import DIMENSOES, Embeddings
+from rag_acelera.indice import buscar, criar_esquema, sincronizar
+from rag_acelera.pedacos import Pedaco, quebrar_em_pedacos
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://acelera:acelera@localhost:5433/acelera")
 MODELO = "falso-bag-of-words"

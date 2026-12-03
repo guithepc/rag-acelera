@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from llm_acelera.main import create_app
+from rag_acelera.main import create_app
 
 
 @pytest.mark.anyio

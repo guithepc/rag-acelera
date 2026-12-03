@@ -13,7 +13,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 
-from llm_acelera.conteudo import Documento
+from rag_acelera.conteudo import Documento
 
 TITULO = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 

@@ -274,7 +274,7 @@ def visao_geral() -> Diagrama:
         "visao-geral",
         1700,
         840,
-        "LLM Acelera · RAG",
+        "RAG Acelera",
         "Chat de vendas do Acelera Dev: busca híbrida no pgvector, Claude com prompt caching "
         "e conteúdo pago fora do índice por construção.",
         [

@@ -1,6 +1,6 @@
 """Mede a busca do RAG: para cada pergunta do eval, os pedaços certos voltaram?
 
-    uv run --env-file .env python -m llm_acelera.avaliar_busca
+    uv run --env-file .env python -m rag_acelera.avaliar_busca
 
 Lê `<CONTEUDO_DIR>/eval/busca.yaml` (fica fora do repo, porque cita as aulas) e compara
 estratégias com as mesmas perguntas:
@@ -27,10 +27,10 @@ import yaml
 from openai import AsyncOpenAI
 from psycopg import AsyncConnection
 
-from llm_acelera.config import ler_config
-from llm_acelera.conteudo import ler_campanha_ativa
-from llm_acelera.embeddings import EmbedderOpenAI, custo_embedding_usd
-from llm_acelera.indice import RRF_K, Resultado, buscar
+from rag_acelera.config import ler_config
+from rag_acelera.conteudo import ler_campanha_ativa
+from rag_acelera.embeddings import EmbedderOpenAI, custo_embedding_usd
+from rag_acelera.indice import RRF_K, Resultado, buscar
 
 KS = (1, 3, 5)
 CANDIDATOS = 20

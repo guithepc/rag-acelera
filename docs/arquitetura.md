@@ -35,7 +35,7 @@ flowchart LR
 ## Ingestão (roda quando o conteúdo muda)
 
 ```bash
-uv run --env-file .env python -m llm_acelera.ingestao
+uv run --env-file .env python -m rag_acelera.ingestao
 ```
 
 ```mermaid
@@ -93,7 +93,7 @@ Duas formas de achar um pedaço, na mesma tabela:
 
 As duas listas são juntadas com Reciprocal Rank Fusion: cada pedaço ganha `1/(60 + posição)` em cada lista, e a parte do texto é multiplicada por um peso (`RAG_PESO_TEXTO`).
 
-O peso veio do eval (`python -m llm_acelera.avaliar_busca`): são 24 perguntas escritas como um lead escreveria, ficam em `~/acelera-conteudo/eval/busca.yaml` e trazem os pedaços que deveriam voltar.
+O peso veio do eval (`python -m rag_acelera.avaliar_busca`): são 24 perguntas escritas como um lead escreveria, ficam em `~/acelera-conteudo/eval/busca.yaml` e trazem os pedaços que deveriam voltar.
 
 | Estratégia | recall@1 | recall@3 | recall@5 | MRR |
 |---|---|---|---|---|
@@ -170,15 +170,15 @@ Três camadas:
 
 | Arquivo | Papel |
 |---|---|
-| `src/llm_acelera/main.py` | API: `/health` e `/chat` (SSE), validação de entrada, monta o agente no modo escolhido |
-| `src/llm_acelera/agente.py` | busca (no modo RAG), chamada ao Claude em streaming, cache, fallback, custo |
-| `src/llm_acelera/conteudo.py` | carrega e filtra o conteúdo (visibilidade, campanha) |
-| `src/llm_acelera/pedacos.py` | chunking por seção |
-| `src/llm_acelera/embeddings.py` | embeddings da OpenAI |
-| `src/llm_acelera/indice.py` | schema, sincronização e busca híbrida no Postgres |
-| `src/llm_acelera/busca.py` | da conversa até os pedaços (consulta, pool de conexões) |
-| `src/llm_acelera/ingestao.py` | comando de ingestão |
-| `src/llm_acelera/avaliar_busca.py` | eval da busca: recall@k e MRR por estratégia |
-| `src/llm_acelera/prompt.py` | monta o prompt (fixo e bloco de pedaços) |
-| `src/llm_acelera/registro.py` | grava tokens, custo, latência e pedaços usados em cada pergunta |
-| `src/llm_acelera/config.py` | lê as variáveis de ambiente (modo, modelos, banco, top-k, peso do texto) |
+| `src/rag_acelera/main.py` | API: `/health` e `/chat` (SSE), validação de entrada, monta o agente no modo escolhido |
+| `src/rag_acelera/agente.py` | busca (no modo RAG), chamada ao Claude em streaming, cache, fallback, custo |
+| `src/rag_acelera/conteudo.py` | carrega e filtra o conteúdo (visibilidade, campanha) |
+| `src/rag_acelera/pedacos.py` | chunking por seção |
+| `src/rag_acelera/embeddings.py` | embeddings da OpenAI |
+| `src/rag_acelera/indice.py` | schema, sincronização e busca híbrida no Postgres |
+| `src/rag_acelera/busca.py` | da conversa até os pedaços (consulta, pool de conexões) |
+| `src/rag_acelera/ingestao.py` | comando de ingestão |
+| `src/rag_acelera/avaliar_busca.py` | eval da busca: recall@k e MRR por estratégia |
+| `src/rag_acelera/prompt.py` | monta o prompt (fixo e bloco de pedaços) |
+| `src/rag_acelera/registro.py` | grava tokens, custo, latência e pedaços usados em cada pergunta |
+| `src/rag_acelera/config.py` | lê as variáveis de ambiente (modo, modelos, banco, top-k, peso do texto) |

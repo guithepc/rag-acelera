@@ -23,8 +23,8 @@ from dataclasses import dataclass
 
 from psycopg import AsyncConnection
 
-from llm_acelera.embeddings import Embedder
-from llm_acelera.pedacos import Pedaco
+from rag_acelera.embeddings import Embedder
+from rag_acelera.pedacos import Pedaco
 
 RRF_K = 60
 PESO_TEXTO_PADRAO = 0.1

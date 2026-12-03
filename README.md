@@ -1,4 +1,4 @@
-# LLM Acelera
+# RAG Acelera
 
 <p align="center"><img alt="Python" src="https://img.shields.io/badge/Python-3.13-3767A8?style=flat-square&labelColor=1B2632&logo=python&logoColor=white"> <img alt="Claude" src="https://img.shields.io/badge/LLM-Claude_Opus_5.5-D97757?style=flat-square&labelColor=1B2632&logo=anthropic&logoColor=white"> <img alt="pgvector" src="https://img.shields.io/badge/vetores-pgvector-336791?style=flat-square&labelColor=1B2632&logo=postgresql&logoColor=white"> <img alt="RAG" src="https://img.shields.io/badge/busca-h%C3%ADbrida_(RRF)-5B5BD6?style=flat-square&labelColor=1B2632"> <img alt="pyright strict" src="https://img.shields.io/badge/pyright-strict-2F8A5B?style=flat-square&labelColor=1B2632"></p>
 
@@ -17,7 +17,7 @@ Por baixo, é um **RAG** (Retrieval-Augmented Generation): a pergunta busca os t
 
 ### Visão geral
 
-![Arquitetura do LLM Acelera](docs/arquitetura/visao-geral.png)
+![Arquitetura do RAG Acelera](docs/arquitetura/visao-geral.png)
 
 **Ingestão.** Lê só os arquivos marcados como públicos. As transcrições das aulas nunca são lidas, então não têm como chegar à OpenAI, ao banco ou ao Claude. Cada seção do Markdown vira um pedaço, com o caminho de títulos junto ("FAQ > Para quem é > Preciso de faculdade?"), porque um parágrafo solto não diz sobre o que é. Só o que mudou ganha embedding novo: rodar de novo não custa nada e não duplica.
 
@@ -78,8 +78,8 @@ Pré-requisitos: [uv](https://docs.astral.sh/uv/) e Docker.
 cp .env.example .env             # depois coloque ANTHROPIC_API_KEY e OPENAI_API_KEY no .env
 uv sync                          # instala Python 3.13 e as dependências
 docker compose up -d --wait      # Postgres + pgvector na porta 5433
-uv run --env-file .env python -m llm_acelera.ingestao   # indexa a base (rode quando o conteúdo mudar)
-uv run --env-file .env uvicorn llm_acelera.main:app --reload
+uv run --env-file .env python -m rag_acelera.ingestao   # indexa a base (rode quando o conteúdo mudar)
+uv run --env-file .env uvicorn rag_acelera.main:app --reload
 ```
 
 Teste: `curl localhost:8000/health` deve responder `{"status":"ok"}`.
@@ -98,7 +98,7 @@ Para comparar com a base inteira no prompt (sem banco), use `MODO_BASE=contexto`
 Medir a busca (recall@k e MRR por estratégia, lê `CONTEUDO_DIR/eval/busca.yaml`):
 
 ```bash
-uv run --env-file .env python -m llm_acelera.avaliar_busca
+uv run --env-file .env python -m rag_acelera.avaliar_busca
 ```
 
 Os diagramas são gerados por código (`docs/arquitetura/desenhar.py`). Para mudar, edite o script e rode `uv run python docs/arquitetura/desenhar.py`.

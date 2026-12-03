@@ -2,8 +2,8 @@ from typing import Any
 
 import yaml
 
-from llm_acelera.conteudo import Base
-from llm_acelera.indice import Resultado
+from rag_acelera.conteudo import Base
+from rag_acelera.indice import Resultado
 
 REGRAS = """\
 - Responda sempre em português do Brasil.
