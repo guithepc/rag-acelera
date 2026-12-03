@@ -22,5 +22,5 @@ Chat que tira d√∫vidas de leads sobre o Acelera Dev e vende com copy leve. Tamb√
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest
 docker compose up -d --wait
-uv run uvicorn llm_acelera.main:app --reload
+uv run --env-file .env uvicorn llm_acelera.main:app --reload
 ```
