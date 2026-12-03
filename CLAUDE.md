@@ -1,26 +1,29 @@
 # RAG Acelera
 
-Chat que tira dúvidas de leads sobre o Acelera Dev e vende com copy leve. Também é projeto de portfólio de AI Engineer: qualidade e custo são medidos, não supostos.
+Chat that answers leads' questions about Acelera Dev and sells with light copy. It is also an AI Engineer portfolio project: quality and cost are measured, not assumed.
 
-## Onde está cada coisa
+## Where things are
 
-- Plano e critérios de aceite: Linear, projeto "RAG Acelera" (time PCT). Decisões e metas de qualidade e custo na PCT-6.
-- Conteúdo: `~/acelera-conteudo/` (fora do repo). Leia o README de lá antes de mexer em ingestão ou prompt.
-  - `base/`: o que o chat pode saber. Só arquivos com `visibilidade: publico`, e os com `campanha:` só quando a campanha está ativa em `base/fatos.yaml`.
-  - `privado/` e `original/`: nunca indexar, nunca copiar para o repo, nunca mandar para o modelo.
-  - `instrucoes/persona-e-tom.md`: tom de venda e red flags do chat.
+- Plan and acceptance criteria: Linear, project "RAG Acelera" (team PCT). Quality and cost decisions and targets in PCT-6.
+- Content: `~/acelera-conteudo/` (outside the repo). Read the README there before touching ingestion or the prompt.
+  - `base/`: what the chat may know. Only files with `visibilidade: publico`, and those with `campanha:` only while that campaign is active in `base/fatos.yaml`.
+  - `privado/` and `original/`: never index, never copy into the repo, never send to the model.
+  - `instrucoes/persona-e-tom.md`: sales tone and the chat's red flags.
 
-## Regras
+## Rules
 
-- Preço, garantia, acesso e oferta só do `fatos.yaml`. Nunca do modelo.
-- Nenhum conteúdo do curso entra no repositório (nem em teste: use dados fictícios).
-- Cada tarefa fecha com verificação ao vivo, não só com testes. Os cenários estão na issue do Linear.
-- Branch com o nome que o Linear sugere (`guilhermepcstore/pct-N-...`). Nada direto na `main`. Sem `Co-Authored-By` nos commits.
+- Price, guarantee, access and offer come only from `fatos.yaml`. Never from the model.
+- No course content goes into the repository (not even in tests: use fictitious data).
+- Code, comments, docs, logs and commit messages are in English. Everything the lead sees (answers, error and refusal messages) and the prompt text sent to the model stay in Brazilian Portuguese, and so does the content folder schema (`visibilidade`, `campanha`, `fatos.yaml` keys). Changing the prompt text is a behavior change: measure it with the eval and update `tests/test_prompt_snapshot.py` on purpose.
+- Every task closes with a live check, not just tests. The scenarios are in the Linear issue.
+- Branch named as Linear suggests (`guilhermepcstore/pct-N-...`). Nothing straight to `main`. No `Co-Authored-By` in commits.
 
-## Comandos
+## Commands
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest
 docker compose up -d --wait
 uv run --env-file .env uvicorn rag_acelera.main:app --reload
+uv run --env-file .env python -m rag_acelera.ingest
+uv run --env-file .env python -m rag_acelera.eval_retrieval [EVAL_FILE]
 ```

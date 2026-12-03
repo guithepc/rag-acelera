@@ -1,111 +1,119 @@
 # RAG Acelera
 
-<p align="center"><img alt="Python" src="https://img.shields.io/badge/Python-3.13-3767A8?style=flat-square&labelColor=1B2632&logo=python&logoColor=white"> <img alt="Claude" src="https://img.shields.io/badge/LLM-Claude_Opus_5.5-D97757?style=flat-square&labelColor=1B2632&logo=anthropic&logoColor=white"> <img alt="pgvector" src="https://img.shields.io/badge/vetores-pgvector-336791?style=flat-square&labelColor=1B2632&logo=postgresql&logoColor=white"> <img alt="RAG" src="https://img.shields.io/badge/busca-h%C3%ADbrida_(RRF)-5B5BD6?style=flat-square&labelColor=1B2632"> <img alt="pyright strict" src="https://img.shields.io/badge/pyright-strict-2F8A5B?style=flat-square&labelColor=1B2632"></p>
+<p align="center"><img alt="Python" src="https://img.shields.io/badge/Python-3.13-3767A8?style=flat-square&labelColor=1B2632&logo=python&logoColor=white"> <img alt="Claude" src="https://img.shields.io/badge/LLM-Claude_Opus_5.5-D97757?style=flat-square&labelColor=1B2632&logo=anthropic&logoColor=white"> <img alt="pgvector" src="https://img.shields.io/badge/vectors-pgvector-336791?style=flat-square&labelColor=1B2632&logo=postgresql&logoColor=white"> <img alt="RAG" src="https://img.shields.io/badge/search-hybrid_(RRF)-5B5BD6?style=flat-square&labelColor=1B2632"> <img alt="pyright strict" src="https://img.shields.io/badge/pyright-strict-2F8A5B?style=flat-square&labelColor=1B2632"></p>
 
-Chat no estilo ChatGPT que tira dúvidas de quem está pensando em entrar no [Acelera Dev](https://aceleradev.com.br) e ajuda a pessoa a decidir se o curso é para ela.
+A ChatGPT-style chat that answers questions from people considering [Acelera Dev](https://aceleradev.com.br) and helps them decide whether the course is right for them. The chat talks to leads in Brazilian Portuguese.
 
-Por baixo, é um **RAG** (Retrieval-Augmented Generation): a pergunta busca os trechos certos da base num banco vetorial, e só eles vão para o Claude. Qualidade e custo foram **medidos, não supostos**: a estratégia de busca foi escolhida com um eval, e o RAG foi comparado lado a lado com a alternativa mais simples (pôr a base inteira no prompt).
+Under the hood it is **RAG** (Retrieval-Augmented Generation): each question retrieves the right passages from a vector database, and only those go to Claude. Quality and cost were **measured, not assumed**: the retrieval strategy was chosen with an eval, and RAG was compared side by side with the simplest alternative (putting the whole knowledge base in the prompt).
 
 | | |
 |---|---|
-| **Busca** | recall@5 de 96% e MRR de 0,88 em 24 perguntas de leads |
-| **Custo por pergunta** | US$ 0,011 com cache quente; US$ 0,030 com cache frio (2,5x menos que a base inteira no prompt) |
-| **Primeira palavra na tela** | ~1,4 s, dos quais ~0,2 s são a busca |
-| **Conteúdo pago** | nunca entra no índice, por construção |
+| **Retrieval** | recall@5 of 96% and MRR of 0.88 on 24 lead questions |
+| **Cost per question** | US$ 0.011 with a warm cache; US$ 0.030 with a cold cache (2.5x less than the whole base in the prompt) |
+| **First word on screen** | ~1.4 s, of which ~0.2 s is retrieval |
+| **Paid content** | never enters the index, by construction |
 
-## Arquitetura
+## Architecture
 
-### Visão geral
+### Overview
 
-![Arquitetura do RAG Acelera](docs/arquitetura/visao-geral.png)
+![RAG Acelera architecture](docs/architecture/overview.png)
 
-**Ingestão.** Lê só os arquivos marcados como públicos. As transcrições das aulas nunca são lidas, então não têm como chegar à OpenAI, ao banco ou ao Claude. Cada seção do Markdown vira um pedaço, com o caminho de títulos junto ("FAQ > Para quem é > Preciso de faculdade?"), porque um parágrafo solto não diz sobre o que é. Só o que mudou ganha embedding novo: rodar de novo não custa nada e não duplica.
+**Ingest.** Reads only the files marked as public. Lesson transcripts are never read, so they have no way to reach OpenAI, the database or Claude. Each Markdown section becomes a chunk, together with its heading path ("FAQ > Para quem é > Preciso de faculdade?"), because a loose paragraph does not say what it is about. Only what changed gets a new embedding: running it again costs nothing and never duplicates.
 
-**Cada pergunta.** A busca procura de duas formas ao mesmo tempo. Por **significado** (vetor): "ninguém me chama" acha a aula de currículo sem nenhuma palavra em comum com ela. Por **palavra** (full-text do Postgres, sem acento): acha termos exatos como "ATS" e "LaTeX". As duas listas são fundidas, e os 5 melhores pedaços vão para o Claude junto com a parte fixa do prompt.
+**Each question.** Retrieval searches two ways at once. By **meaning** (vector): "ninguém me chama" ("nobody calls me back") finds the resume lesson without sharing a single word with it. By **word** (Postgres full-text, accent-insensitive): finds exact terms like "ATS" and "LaTeX". Both lists are fused, and the top 5 chunks go to Claude together with the fixed part of the prompt.
 
-### 1. Ingestão
+### 1. Ingest
 
-<p align="center"><img src="docs/arquitetura/1-ingestao.png" alt="Fluxo 1: ingestão" width="860"></p>
+<p align="center"><img src="docs/architecture/1-ingest.png" alt="Flow 1: ingest" width="860"></p>
 
-### 2. Uma pergunta
+### 2. One question
 
-<p align="center"><img src="docs/arquitetura/2-pergunta.png" alt="Fluxo 2: uma pergunta" width="860"></p>
+<p align="center"><img src="docs/architecture/2-question.png" alt="Flow 2: one question" width="860"></p>
 
-### 3. Busca híbrida
+### 3. Hybrid search
 
-<p align="center"><img src="docs/arquitetura/3-busca.png" alt="Fluxo 3: busca híbrida" width="860"></p>
+<p align="center"><img src="docs/architecture/3-retrieval.png" alt="Flow 3: hybrid search" width="860"></p>
 
 ### 4. Prompt caching
 
-<p align="center"><img src="docs/arquitetura/4-cache.png" alt="Fluxo 4: prompt caching" width="860"></p>
+<p align="center"><img src="docs/architecture/4-cache.png" alt="Flow 4: prompt caching" width="860"></p>
 
-### Por que essas escolhas (com os números)
+### Why these choices (with the numbers)
 
-**Busca híbrida, mas com o texto valendo pouco.** O padrão de mercado (fundir vetor e texto com o mesmo peso) ficou *pior* que só vetor: em perguntas de linguagem natural, o full-text casa palavras soltas e empurra pedaços errados para cima. Com peso 0,1, ele vira desempate.
+**Hybrid search, but with text weighted low.** The industry default (fusing vector and text with equal weight) came out *worse* than vector alone: on natural-language questions, full-text matches stray words and pushes wrong chunks up. With weight 0.1, it becomes a tie-breaker.
 
-| Estratégia | recall@1 | recall@5 | MRR |
+| Strategy | recall@1 | recall@5 | MRR |
 |---|---|---|---|
-| só vetor | 0,79 | 0,96 | 0,85 |
-| vetor + texto, pesos iguais | 0,67 | 0,92 | 0,76 |
-| **vetor + texto com peso 0,1** | **0,83** | **0,96** | **0,88** |
+| vector only | 0.79 | 0.96 | 0.85 |
+| vector + text, equal weights | 0.67 | 0.92 | 0.76 |
+| **vector + text weighted 0.1** | **0.83** | **0.96** | **0.88** |
 
-**RAG em vez de pôr a base inteira no prompt.** A base pública tem só ~13 mil tokens e caberia inteira no contexto. Por isso as duas versões continuam no código (`MODO_BASE=rag|contexto`) e foram comparadas com as mesmas perguntas:
+**RAG instead of the whole base in the prompt.** The public knowledge base is only ~13k tokens and would fit in the context. That is why both versions stay in the code (`RAG_MODE=rag|full_context`) and were compared on the same questions:
 
-| | Base inteira no prompt | RAG |
+| | Whole base in the prompt | RAG |
 |---|---|---|
-| Cache frio | US$ 0,076 | **US$ 0,030** |
-| Cache quente | US$ 0,011 | US$ 0,011 |
-| Primeira palavra | **1,2 s** | 1,4 s |
-| Se a base crescer 10x | custo e latência crescem junto | continua mandando 5 pedaços |
+| Cold cache | US$ 0.076 | **US$ 0.030** |
+| Warm cache | US$ 0.011 | US$ 0.011 |
+| First word | **1.2 s** | 1.4 s |
+| If the base grows 10x | cost and latency grow with it | still sends 5 chunks |
 
-Com cache quente, os dois empatam, porque ~70% do custo é a resposta gerada, não o contexto. O RAG ganha quando o cache está frio (pouco tráfego) e quando a base cresce. O que ele perde: com a base inteira, o modelo cruza referências de mais aulas.
+With a warm cache both tie, because ~70% of the cost is the generated answer, not the context. RAG wins when the cache is cold (low traffic) and when the base grows. What it loses: with the whole base, the model cross-references more lessons.
 
 ### Cache
 
-A parte fixa do prompt (persona, regras e fatos) vem primeiro e é marcada para cache; os pedaços e a conversa vêm depois. Preço, garantia e oferta ficam na parte fixa e **nunca vêm da busca**, então uma busca ruim não tem como trazer um preço errado.
+The fixed part of the prompt (persona, rules and facts) comes first and is marked for caching; the chunks and the conversation come after. Price, guarantee and offer live in the fixed part and **never come from retrieval**, so a bad retrieval cannot bring back a wrong price.
 
-Detalhes e as decisões de cada etapa: [docs/arquitetura.md](docs/arquitetura.md).
+Details and the decisions behind each step: [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 
-Python 3.13 · FastAPI (streaming SSE) · Claude Opus 5.5 · OpenAI embeddings · Postgres 17 + pgvector · psycopg 3 · uv · ruff · pyright strict · pytest · GitHub Actions (com Postgres no CI)
+Python 3.13 · FastAPI (SSE streaming) · Claude Opus 5.5 · OpenAI embeddings · Postgres 17 + pgvector · psycopg 3 · uv · ruff · pyright strict · pytest · GitHub Actions (with Postgres in CI)
 
-## Rodar localmente
+## Run locally
 
-Pré-requisitos: [uv](https://docs.astral.sh/uv/) e Docker.
+Requirements: [uv](https://docs.astral.sh/uv/) and Docker.
 
 ```bash
-cp .env.example .env             # depois coloque ANTHROPIC_API_KEY e OPENAI_API_KEY no .env
-uv sync                          # instala Python 3.13 e as dependências
-docker compose up -d --wait      # Postgres + pgvector na porta 5433
-uv run --env-file .env python -m rag_acelera.ingestao   # indexa a base (rode quando o conteúdo mudar)
+cp .env.example .env             # then put ANTHROPIC_API_KEY and OPENAI_API_KEY in .env
+uv sync                          # installs Python 3.13 and the dependencies
+docker compose up -d --wait      # Postgres + pgvector on port 5433
+uv run --env-file .env python -m rag_acelera.ingest   # indexes the knowledge base (run when content changes)
 uv run --env-file .env uvicorn rag_acelera.main:app --reload
 ```
 
-Teste: `curl localhost:8000/health` deve responder `{"status":"ok"}`.
+Check: `curl localhost:8000/health` should answer `{"status":"ok"}`.
 
-Conversar com o chat (resposta em streaming, eventos SSE):
+Talk to the chat (streamed answer, SSE events):
 
 ```bash
 curl -N localhost:8000/chat -H 'content-type: application/json' \
-  -d '{"mensagens":[{"papel":"user","conteudo":"Quanto custa?"}]}'
+  -d '{"messages":[{"role":"user","content":"Quanto custa?"}]}'
 ```
 
-Cada pergunta é registrada em `registros/conversas.jsonl` com tokens, custo, latência e os pedaços usados.
+The request takes up to 30 messages (`role` is `user` or `assistant`, `content` up to 2,000 characters), and the last one must come from the user. The response is a stream of events:
 
-Para comparar com a base inteira no prompt (sem banco), use `MODO_BASE=contexto`.
+```
+data: {"type": "text", "text": "..."}                           # one per piece of the answer
+data: {"type": "done", "model": "claude-opus-5-5", "cost_usd": 0.011}
+data: {"type": "error", "text": "..."}                          # instead of done, if something fails
+```
 
-Medir a busca (recall@k e MRR por estratégia, lê `CONTEUDO_DIR/eval/busca.yaml`):
+Every question is logged to `logs/usage.jsonl` (`USAGE_LOG_FILE`) with tokens, cost, latency, mode and the chunks used.
+
+To compare with the whole base in the prompt (no database), use `RAG_MODE=full_context`.
+
+Measure retrieval (recall@k and MRR per strategy; reads `CONTENT_DIR/eval/retrieval.yaml`, or the file passed as argument):
 
 ```bash
-uv run --env-file .env python -m rag_acelera.avaliar_busca
+uv run --env-file .env python -m rag_acelera.eval_retrieval [path/to/retrieval.yaml]
 ```
 
-Os diagramas são gerados por código (`docs/arquitetura/desenhar.py`). Para mudar, edite o script e rode `uv run python docs/arquitetura/desenhar.py`.
+The diagrams are generated by code (`docs/architecture/draw.py`). To change them, edit the script and run `uv run python docs/architecture/draw.py`.
 
-## Checagens
+## Checks
 
-As mesmas que rodam no CI em cada PR. Os testes do índice precisam do Postgres no ar (sem ele, são pulados):
+The same ones CI runs on every PR. The index tests need Postgres running (without it they are skipped; `REQUIRE_DB=1` makes them fail instead):
 
 ```bash
 uv run ruff check .
@@ -114,6 +122,6 @@ uv run pyright
 uv run pytest
 ```
 
-## Conteúdo
+## Content
 
-O conteúdo do curso **não fica neste repositório**. Ele fica numa pasta privada (`CONTEUDO_DIR`, veja `.env.example`), e só a parte pública dela é indexada. Os testes usam conteúdo fictício.
+The course content **is not in this repository**. It lives in a private folder (`CONTENT_DIR`, see `.env.example`), and only its public part is indexed. Tests use fictitious content.
