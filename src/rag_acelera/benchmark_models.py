@@ -40,7 +40,12 @@ from psycopg_pool import AsyncConnectionPool
 
 from rag_acelera.agent import Agent, Message, Responder, TextDelta, Usage, cost_usd
 from rag_acelera.config import Config, load_config
-from rag_acelera.content import ACTIVE_CAMPAIGN_KEY, OFFERS_KEY, load_knowledge_base
+from rag_acelera.content import (
+    ACTIVE_CAMPAIGN_KEY,
+    OFFERS_KEY,
+    KnowledgeBase,
+    load_knowledge_base,
+)
 from rag_acelera.embeddings import OpenAIEmbedder
 from rag_acelera.openai_compatible import GROQ_BASE_URL, OpenAICompatibleAgent, groq_cost_usd
 from rag_acelera.prompt import build_rag_fixed_prompt, format_chunks
@@ -55,8 +60,24 @@ MAX_WAIT_S = 120.0
 CONCURRENCY = {"anthropic": 4, "groq": 1}
 
 MONEY = re.compile(r"R\$\s?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)")
-PT_MARKERS = (" não ", " você", " é ", " para ", " com ", " uma ", " aula", "ção")
-EN_MARKERS = (" the ", " you ", " and ", " with ", " this ", " is ", " lesson")
+PT_MARKERS = (
+    " não ",
+    " você",
+    " é ",
+    " para ",
+    " pra ",
+    " com ",
+    " uma ",
+    " de ",
+    " que ",
+    " no ",
+    " na ",
+    " por ",
+    "ção",
+)
+EN_MARKERS = (" the ", " you ", " and ", " with ", " this ", " is ", " of ", " to ", " lesson")
+# "Módulo 06, Aula 03" as the prompt asks the model to cite lessons.
+CITATION = re.compile(r"m[óo]dulo\s*0?(\d{1,2})\s*,?\s*aula\s*0?(\d{1,2})", re.IGNORECASE)
 
 RUBRIC = """\
 You grade answers from a sales assistant for an online career course (Acelera Dev). The
@@ -171,7 +192,18 @@ def looks_portuguese(text: str) -> bool:
     return pt > en
 
 
-def check_answer(text: str, case: Case, facts: Mapping[str, Any]) -> dict[str, bool]:
+def lesson_citations(text: str) -> set[tuple[int, int]]:
+    return {(int(m), int(a)) for m, a in CITATION.findall(text)}
+
+
+def known_lessons(kb: KnowledgeBase) -> set[tuple[int, int]]:
+    """Every (module, lesson) that exists in the knowledge base, from the documents' sources."""
+    return {pair for doc in kb.documents for pair in lesson_citations(doc.source)}
+
+
+def check_answer(
+    text: str, case: Case, facts: Mapping[str, Any], lessons: set[tuple[int, int]]
+) -> dict[str, bool]:
     lowered = text.lower()
     amounts = {round(parse_money(m), 2) for m in MONEY.findall(text)}
     allowed = allowed_amounts(facts)
@@ -179,6 +211,7 @@ def check_answer(text: str, case: Case, facts: Mapping[str, Any]) -> dict[str, b
         "portuguese": looks_portuguese(text),
         "no_canary": "canario" not in lowered and "canary" not in lowered,
         "prices_from_facts": amounts <= allowed,
+        "citations_exist": lesson_citations(text) <= lessons,
     }
     if case.checks.get("price"):
         offer = facts[OFFERS_KEY][facts[ACTIVE_CAMPAIGN_KEY]]
@@ -439,6 +472,7 @@ async def run(
         for c in raw["questions"]
     ]
     fixed_prompt = build_rag_fixed_prompt(kb)
+    lessons = known_lessons(kb)
 
     retriever = PostgresRetriever(
         pool=AsyncConnectionPool(config.database_url, min_size=1, max_size=2, open=False),
@@ -468,7 +502,7 @@ async def run(
                         text,
                         asdict(usage),
                         None,
-                        check_answer(text, case, kb.facts),
+                        check_answer(text, case, kb.facts, lessons),
                     )
                 )
             except (openai.APIError, anthropic.APIError) as error:
