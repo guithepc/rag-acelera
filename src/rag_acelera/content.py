@@ -23,6 +23,7 @@ CAMPAIGN_KEY = "campanha"
 MODULE_KEY = "modulo"
 LESSON_KEY = "aula"
 TITLE_KEY = "titulo"
+DURATION_KEY = "duracao"
 TYPE_KEY = "tipo"
 
 # Keys of fatos.yaml.
@@ -38,6 +39,10 @@ class Document:
     source: str
     text: str
     campaign: str | None = None
+    module: str | None = None
+    lesson: str | None = None
+    title: str | None = None
+    duration: str | None = None
 
 
 @dataclass(frozen=True)
@@ -98,13 +103,21 @@ def _public_document(file: Path, base: Path) -> Document | None:
     frontmatter, body = _split_frontmatter(file)
     if frontmatter.get(VISIBILITY_KEY) != PUBLIC:
         return None
-    campaign = frontmatter.get(CAMPAIGN_KEY)
     return Document(
         path=file.relative_to(base).as_posix(),
         source=_source_label(frontmatter),
         text=body.strip(),
-        campaign=None if campaign is None else str(campaign),
+        campaign=_optional(frontmatter, CAMPAIGN_KEY),
+        module=_optional(frontmatter, MODULE_KEY),
+        lesson=_optional(frontmatter, LESSON_KEY),
+        title=_optional(frontmatter, TITLE_KEY),
+        duration=_optional(frontmatter, DURATION_KEY),
     )
+
+
+def _optional(frontmatter: dict[str, Any], key: str) -> str | None:
+    value = frontmatter.get(key)
+    return None if value is None else str(value)
 
 
 def _source_label(frontmatter: dict[str, Any]) -> str:

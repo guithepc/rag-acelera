@@ -157,6 +157,15 @@ What the numbers show:
 
 Possible next steps, measured with the eval: raise `RAG_TOP_K` to retrieve more cross-references, and drop from the index the internal sections of `perfil.md` ("Exemplos para o eval"), which currently show up as chunks.
 
+## Citations and price on the page
+
+The page does not trust the model's text to show lessons and price:
+
+- **Citations:** the page finds "Módulo 06, Aula 02" in the answer and looks up title and duration in `/page`, which comes from the content. A cited lesson that does not exist stays out of the table.
+- **Price:** when the answer talks about price, the offer card is built from the values in `/page` (from `fatos.yaml`), not from what the model wrote.
+
+`/page` returns the active offer (`name`, `price`, `installments`, `access`, `ends_on`, `checkout_url`), `guarantee_days` and the list of public lessons (`module`, `lesson`, `title`, `duration`), never their text.
+
 ## Campaigns
 
 `fatos.yaml` has `campanha_ativa` (currently `black_friday_2026`).
@@ -195,7 +204,9 @@ Three layers:
 
 | File | Role |
 |---|---|
-| `src/rag_acelera/main.py` | API: `/health` and `/chat` (SSE), input validation, builds the agent in the chosen mode |
+| `src/rag_acelera/main.py` | API: `/health`, `/page` and `/chat` (SSE), input validation, builds the agent in the chosen mode; serves the chat page at `/` |
+| `src/rag_acelera/page.py` | page data: the active offer and the list of lessons (without their text) |
+| `src/rag_acelera/static/` | the chat page: HTML, CSS and JS with no build step, light and dark themes, synthesized key sounds |
 | `src/rag_acelera/agent.py` | retrieval (in RAG mode), streaming Claude call, cache, fallback, cost |
 | `src/rag_acelera/content.py` | loads and filters the content (visibility, campaign) |
 | `src/rag_acelera/chunking.py` | chunking by section |

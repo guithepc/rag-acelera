@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sons do chat</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .lab { width: 100%; max-width: 560px; margin: 0 auto; padding: 48px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .lab h1 { font: 600 28px/34px var(--sans); letter-spacing: -0.02em; text-align: left; }
+    .lab p { margin: 0 0 12px; color: var(--body); }
+    .row { display: flex; align-items: center; gap: 8px; padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); }
+    .row strong { flex: 1; font: 500 13px/16px var(--mono); }
+    .row button, .row a { height: 32px; padding-inline: 12px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--card); color: var(--body); font: 500 13px/30px var(--sans); text-decoration: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <!-- Sound lab for picking the keyboard preset. Visible text stays in Portuguese. -->
+  <main class="lab">
+    <h1>Sons do chat</h1>
+    <p>Teclado mecânico sintetizado. "Enter" toca quando a pessoa manda a mensagem, e "Digitando" é o som de quando a resposta aparece. "Usar" abre o chat com esse som.</p>
+    <div id="presets"></div>
+  </main>
+  <script type="module">
+    import { PRESETS, keystroke } from "./sound.js";
+    const descriptions = {
+      creamy: "linear lubrificado, macio",
+      thock: "mais grave e encorpado",
+      clicky: "switch azul, estalado",
+    };
+    const type = (preset, keys) => {
+      let t = 0;
+      for (let i = 0; i < keys; i++) {
+        t += 70 + Math.random() * 90 + (Math.random() < 0.15 ? 120 : 0);
+        setTimeout(() => keystroke(preset, { force: 0.6 }), t);
+      }
+    };
+    const list = document.getElementById("presets");
+    for (const [name, preset] of Object.entries(PRESETS)) {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `<strong>${name} <span style="color:var(--muted);font-weight:400">· ${descriptions[name] ?? ""}</span></strong>
+        <button data-action="enter">Enter</button><button data-action="typing">Digitando</button><a href="/?sound=${name}">Usar</a>`;
+      row.addEventListener("click", (event) => {
+        const action = event.target.dataset?.action;
+        if (action === "enter") keystroke(preset, { force: 1.25, pitch: 0.72, length: 1.5, stabilizer: true });
+        if (action === "typing") type(preset, 14);
+      });
+      list.append(row);
+    }
+  </script>
+</body>
+</html>

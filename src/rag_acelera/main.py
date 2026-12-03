@@ -2,11 +2,14 @@ import json
 import logging
 import os
 from collections.abc import AsyncIterator
-from typing import Self
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Self
 
 from anthropic import APIError, AsyncAnthropic
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from openai import AsyncOpenAI, OpenAIError
 from psycopg import Error as PsycopgError
 from psycopg_pool import AsyncConnectionPool
@@ -17,6 +20,7 @@ from rag_acelera.config import load_config
 from rag_acelera.content import load_knowledge_base
 from rag_acelera.embeddings import OpenAIEmbedder
 from rag_acelera.openai_compatible import GROQ_BASE_URL, OpenAICompatibleAgent
+from rag_acelera.page import page_data
 from rag_acelera.prompt import build_full_context_prompt, build_rag_fixed_prompt
 from rag_acelera.retrieval import PostgresRetriever
 from rag_acelera.usage_log import UsageLog
@@ -27,6 +31,7 @@ MAX_MESSAGES = 30
 MAX_MESSAGE_LENGTH = 2000
 # Shown to the lead, so it stays in Portuguese.
 ERROR_REPLY = "Tive um problema para responder agora. Tenta de novo em instantes?"
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 class MessageIn(BaseModel):
@@ -44,7 +49,14 @@ class ChatRequest(BaseModel):
         return self
 
 
-def build_default_agent() -> tuple[Responder, UsageLog]:
+@dataclass(frozen=True)
+class Services:
+    responder: Responder
+    usage_log: UsageLog | None
+    page: dict[str, Any]
+
+
+def build_default_services() -> Services:
     config = load_config()
     kb = load_knowledge_base(config.content_dir)
     if config.rag_mode == "full_context":
@@ -76,28 +88,41 @@ def build_default_agent() -> tuple[Responder, UsageLog]:
             max_tokens=config.max_tokens,
             retriever=retriever,
         )
-    return agent, UsageLog(config.usage_log_file)
+    return Services(agent, UsageLog(config.usage_log_file), page_data(kb))
 
 
-def create_app(agent: Responder | None = None, usage_log: UsageLog | None = None) -> FastAPI:
+def create_app(
+    agent: Responder | None = None,
+    usage_log: UsageLog | None = None,
+    page: dict[str, Any] | None = None,
+) -> FastAPI:
     app = FastAPI(title="RAG Acelera")
-    state: dict[str, tuple[Responder, UsageLog | None]] = {}
+    loaded: list[Services] = []
 
-    def dependencies() -> tuple[Responder, UsageLog | None]:
-        if "agent" not in state:
-            state["agent"] = (agent, usage_log) if agent else build_default_agent()
-        return state["agent"]
+    def services() -> Services:
+        if not loaded:
+            given = Services(agent, usage_log, page or {}) if agent else None
+            loaded.append(given or build_default_services())
+        return loaded[0]
 
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/page")
+    def page_route() -> dict[str, Any]:
+        return services().page
+
     @app.post("/chat")
     def chat(request: ChatRequest) -> StreamingResponse:
-        responder, log = dependencies()
+        s = services()
         messages = [Message(m.role, m.content) for m in request.messages]
-        return StreamingResponse(_events(responder, log, messages), media_type="text/event-stream")
+        return StreamingResponse(
+            _events(s.responder, s.usage_log, messages), media_type="text/event-stream"
+        )
 
+    # Mounted last so the API routes above win over the static files.
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
     return app
 
 
