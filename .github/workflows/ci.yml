@@ -8,6 +8,23 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: acelera
+          POSTGRES_PASSWORD: acelera
+          POSTGRES_DB: acelera
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U acelera -d acelera"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://acelera:acelera@localhost:5433/acelera
+      EXIGIR_BANCO: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
