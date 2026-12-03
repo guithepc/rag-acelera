@@ -4,7 +4,8 @@ import pytest
 import yaml
 
 from llm_acelera.conteudo import ConteudoInvalidoError, carregar_base
-from llm_acelera.prompt import montar_prompt_sistema
+from llm_acelera.indice import Resultado
+from llm_acelera.prompt import formatar_pedacos, montar_prompt_fixo_rag, montar_prompt_sistema
 
 
 def _trocar_campanha(conteudo: Path, campanha: str) -> None:
@@ -62,3 +63,38 @@ def test_campanha_sem_oferta_falha(conteudo: Path) -> None:
 
     with pytest.raises(ConteudoInvalidoError):
         carregar_base(conteudo)
+
+
+def test_prompt_fixo_do_rag_nao_leva_a_base(conteudo: Path) -> None:
+    base = carregar_base(conteudo)
+
+    prompt = montar_prompt_fixo_rag(base)
+
+    assert "Aula fictícia sobre perfil no LinkedIn" not in prompt
+    assert "<base>" in prompt  # nas regras, que explicam o bloco que vem depois
+    assert "não o curso inteiro" in prompt
+
+
+def test_pedacos_recuperados_vao_com_fonte_e_secao() -> None:
+    resultado = Resultado(
+        chave="faq.md#Para quem é",
+        caminho="faq.md",
+        fonte="FAQ",
+        secao="Para quem é",
+        texto="Para todo mundo.",
+        pontuacao=0.03,
+        posicao_vetor=1,
+        posicao_texto=None,
+        distancia=0.2,
+    )
+
+    bloco = formatar_pedacos([resultado])
+
+    assert bloco == (
+        '<base>\n<documento fonte="FAQ" secao="Para quem é">\n'
+        "Para todo mundo.\n</documento>\n</base>"
+    )
+
+
+def test_sem_pedacos_o_modelo_fica_sabendo() -> None:
+    assert "nenhum trecho encontrado" in formatar_pedacos([])

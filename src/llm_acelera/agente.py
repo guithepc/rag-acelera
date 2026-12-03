@@ -8,8 +8,13 @@ from anthropic.types.beta import (
     BetaAssistantMessageParam,
     BetaMessage,
     BetaMessageParam,
+    BetaTextBlockParam,
     BetaUserMessageParam,
 )
+
+from llm_acelera.busca import Recuperacao, Recuperador
+from llm_acelera.embeddings import custo_embedding_usd
+from llm_acelera.prompt import formatar_pedacos
 
 Papel = Literal["user", "assistant"]
 Esforco = Literal["low", "medium", "high", "xhigh", "max"]
@@ -45,6 +50,11 @@ class Uso:
     latencia_s: float
     primeira_palavra_s: float | None
     motivo_parada: str | None
+    modo: str = "contexto"
+    busca_s: float | None = None
+    tokens_embedding: int = 0
+    custo_busca_usd: float | None = None
+    pedacos: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -65,35 +75,39 @@ class Respondedor(Protocol):
 
 
 class Agente:
+    """Responde em streaming.
+
+    Sem recuperador (modo contexto), o prompt fixo já traz a base inteira.
+    Com recuperador (modo RAG), o prompt fixo traz só persona, regras e fatos, e os pedaços
+    recuperados para a pergunta entram num segundo bloco, depois do ponto de cache.
+    """
+
     def __init__(
         self,
         cliente: AsyncAnthropic,
-        prompt_sistema: str,
+        prompt_fixo: str,
         modelo: str,
         esforco: Esforco,
         max_tokens: int,
+        recuperador: Recuperador | None = None,
     ) -> None:
         self._cliente = cliente
-        self._prompt_sistema = prompt_sistema
+        self._prompt_fixo = prompt_fixo
         self._modelo = modelo
         self._esforco: Esforco = esforco
         self._max_tokens = max_tokens
+        self._recuperador = recuperador
 
     async def responder(self, mensagens: list[Mensagem]) -> AsyncIterator[Evento]:
         inicio = time.perf_counter()
         primeira_palavra: float | None = None
+        recuperacao = await self._recuperar(mensagens)
         historico = [_para_api(m) for m in mensagens]
         com_fallback = self._modelo in MODELOS_COM_FALLBACK
         async with self._cliente.beta.messages.stream(
             model=self._modelo,
             max_tokens=self._max_tokens,
-            system=[
-                {
-                    "type": "text",
-                    "text": self._prompt_sistema,
-                    "cache_control": {"type": "ephemeral"},
-                }
-            ],
+            system=self._sistema(recuperacao),
             output_config={"effort": self._esforco},
             messages=historico,
             betas=[BETA_FALLBACK] if com_fallback else omit,
@@ -107,7 +121,23 @@ class Agente:
 
         if final.stop_reason == "refusal":
             yield Trecho(RESPOSTA_RECUSA)
-        yield Fim(_uso(final, time.perf_counter() - inicio, primeira_palavra))
+        yield Fim(_uso(final, time.perf_counter() - inicio, primeira_palavra, recuperacao))
+
+    async def _recuperar(self, mensagens: list[Mensagem]) -> Recuperacao | None:
+        if self._recuperador is None:
+            return None
+        perguntas = [m.conteudo for m in mensagens if m.papel == "user"]
+        return await self._recuperador.recuperar(perguntas)
+
+    def _sistema(self, recuperacao: Recuperacao | None) -> list[BetaTextBlockParam]:
+        fixo: BetaTextBlockParam = {
+            "type": "text",
+            "text": self._prompt_fixo,
+            "cache_control": {"type": "ephemeral"},
+        }
+        if recuperacao is None:
+            return [fixo]
+        return [fixo, {"type": "text", "text": formatar_pedacos(recuperacao.resultados)}]
 
 
 def _para_api(mensagem: Mensagem) -> BetaMessageParam:
@@ -116,20 +146,39 @@ def _para_api(mensagem: Mensagem) -> BetaMessageParam:
     return BetaAssistantMessageParam(role="assistant", content=mensagem.conteudo)
 
 
-def _uso(final: BetaMessage, latencia: float, primeira_palavra: float | None) -> Uso:
+def _uso(
+    final: BetaMessage,
+    latencia: float,
+    primeira_palavra: float | None,
+    recuperacao: Recuperacao | None,
+) -> Uso:
     u = final.usage
     leitura = u.cache_read_input_tokens or 0
     escrita = u.cache_creation_input_tokens or 0
+    custo_modelo = custo_usd(final.model, u.input_tokens, leitura, escrita, u.output_tokens)
+    custo_busca = None
+    if recuperacao is not None:
+        custo_busca = custo_embedding_usd(
+            recuperacao.modelo_embedding, recuperacao.tokens_embedding
+        )
+    total = custo_modelo
+    if custo_modelo is not None and custo_busca is not None:
+        total = round(custo_modelo + custo_busca, 6)
     return Uso(
         modelo=final.model,
         tokens_entrada=u.input_tokens,
         tokens_cache_leitura=leitura,
         tokens_cache_escrita=escrita,
         tokens_saida=u.output_tokens,
-        custo_usd=custo_usd(final.model, u.input_tokens, leitura, escrita, u.output_tokens),
+        custo_usd=total,
         latencia_s=round(latencia, 3),
         primeira_palavra_s=None if primeira_palavra is None else round(primeira_palavra, 3),
         motivo_parada=final.stop_reason,
+        modo="contexto" if recuperacao is None else "rag",
+        busca_s=None if recuperacao is None else recuperacao.latencia_s,
+        tokens_embedding=0 if recuperacao is None else recuperacao.tokens_embedding,
+        custo_busca_usd=custo_busca,
+        pedacos=() if recuperacao is None else tuple(r.chave for r in recuperacao.resultados),
     )
 
 
