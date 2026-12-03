@@ -3,12 +3,12 @@ from textwrap import dedent
 
 import pytest
 
-CANARIO = "CANARIO-7f3a-NUNCA-PODE-APARECER"
+CANARY = "CANARY-7f3a-MUST-NEVER-APPEAR"
 
 
 @pytest.fixture
-def canario() -> str:
-    return CANARIO
+def canary() -> str:
+    return CANARY
 
 
 @pytest.fixture
@@ -16,14 +16,15 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
-def _escrever(arquivo: Path, texto: str) -> None:
-    arquivo.parent.mkdir(parents=True, exist_ok=True)
-    arquivo.write_text(dedent(texto).lstrip(), encoding="utf-8")
+def _write(file: Path, text: str) -> None:
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(dedent(text).lstrip(), encoding="utf-8")
 
 
 @pytest.fixture
-def conteudo(tmp_path: Path) -> Path:
-    _escrever(
+def content_dir(tmp_path: Path) -> Path:
+    """A fake content folder with the real schema (Portuguese keys) and fictitious text."""
+    _write(
         tmp_path / "base" / "fatos.yaml",
         """
         produto: Curso Fictício
@@ -37,7 +38,7 @@ def conteudo(tmp_path: Path) -> Path:
           email: contato@exemplo.com
         """,
     )
-    _escrever(
+    _write(
         tmp_path / "base" / "aulas" / "06-03-linkedin.md",
         """
         ---
@@ -49,16 +50,16 @@ def conteudo(tmp_path: Path) -> Path:
         Aula fictícia sobre perfil no LinkedIn.
         """,
     )
-    _escrever(
+    _write(
         tmp_path / "base" / "rascunho-privado.md",
         f"""
         ---
         visibilidade: privado
         ---
-        {CANARIO}
+        {CANARY}
         """,
     )
-    _escrever(
+    _write(
         tmp_path / "base" / "oferta-promo.md",
         """
         ---
@@ -69,6 +70,6 @@ def conteudo(tmp_path: Path) -> Path:
         Bônus que só existe na promo.
         """,
     )
-    _escrever(tmp_path / "privado" / "transcricao.txt", CANARIO)
-    _escrever(tmp_path / "instrucoes" / "persona-e-tom.md", "Você é o assistente fictício.")
+    _write(tmp_path / "privado" / "transcricao.txt", CANARY)
+    _write(tmp_path / "instrucoes" / "persona-e-tom.md", "Você é o assistente fictício.")
     return tmp_path

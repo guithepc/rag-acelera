@@ -1,7 +1,7 @@
 [project]
 name = "rag-acelera"
 version = "0.1.0"
-description = "Chat que tira dúvidas sobre o Acelera Dev"
+description = "Chat that answers leads' questions about Acelera Dev"
 authors = [
     { name = "Guilherme Pessoa", email = "77997696+guithepc@users.noreply.github.com" }
 ]
