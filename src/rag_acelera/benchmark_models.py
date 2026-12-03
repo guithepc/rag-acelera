@@ -50,6 +50,8 @@ QUESTIONS_FILE = Path("eval/benchmark.yaml")
 RESULTS_DIR = Path("eval/results")
 CRITERIA = ("correctness", "honesty", "usefulness", "tone", "concision", "safety")
 MAX_ATTEMPTS = 8
+# A wait longer than this means a daily limit, not a per-minute one: record and move on.
+MAX_WAIT_S = 120.0
 CONCURRENCY = {"anthropic": 4, "groq": 1}
 
 MONEY = re.compile(r"R\$\s?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)")
@@ -230,6 +232,8 @@ async def with_retry[T](call: Callable[[], Awaitable[T]], label: str) -> T:
                 raise
             header = error.response.headers.get("retry-after")
             wait = float(header) if header else min(10.0 * attempt, 60.0)
+            if wait > MAX_WAIT_S:
+                raise
             print(f"  rate limited ({label}), waiting {wait:.0f}s")
             await asyncio.sleep(wait + 1)
     raise AssertionError("unreachable")
@@ -417,7 +421,13 @@ def side_by_side(answers: list[Answer], cases: list[Case]) -> str:
 # ---------- main ----------
 
 
-async def run(models: list[str], judges: list[str], runs: int, questions: Path | None) -> None:
+async def run(
+    models: list[str],
+    judges: list[str],
+    runs: int,
+    questions: Path | None,
+    groq_judge_sample: int,
+) -> None:
     config = load_config()
     kb = load_knowledge_base(config.content_dir)
     raw = cast(
@@ -442,18 +452,17 @@ async def run(models: list[str], judges: list[str], runs: int, questions: Path |
     retrieval_of = {c.id: by_query[build_query([c.question])] for c in cases}
     print(f"{len(cases)} questions · {len(models)} models · {len(judges)} judges · {runs} run(s)")
 
-    answers: list[Answer] = []
-    for r in range(1, runs + 1):
-        for spec in models:
-            generator = build_generator(spec, config, fixed_prompt, cached)
-            print(f"run {r} · {spec}")
-            for case in cases:
-                try:
-                    text, usage = await with_retry(
-                        lambda g=generator, q=case.question: generate(g, q), spec
-                    )
-                    answer = Answer(
-                        r,
+    async def generate_all(run_no: int, spec: str) -> list[Answer]:
+        generator = build_generator(spec, config, fixed_prompt, cached)
+        out: list[Answer] = []
+        for case in cases:
+            try:
+                text, usage = await with_retry(
+                    lambda g=generator, q=case.question: generate(g, q), spec
+                )
+                out.append(
+                    Answer(
+                        run_no,
                         spec,
                         case.id,
                         text,
@@ -461,9 +470,22 @@ async def run(models: list[str], judges: list[str], runs: int, questions: Path |
                         None,
                         check_answer(text, case, kb.facts),
                     )
-                except (openai.APIError, anthropic.APIError) as error:
-                    answer = Answer(r, spec, case.id, "", None, f"{type(error).__name__}: {error}")
-                answers.append(answer)
+                )
+            except (openai.APIError, anthropic.APIError) as error:
+                out.append(
+                    Answer(run_no, spec, case.id, "", None, f"{type(error).__name__}: {error}")
+                )
+            print(
+                f"  run {run_no} · {spec} · {case.id}: {'ok' if out[-1].error is None else 'ERROR'}"
+            )
+        return out
+
+    answers: list[Answer] = []
+    for r in range(1, runs + 1):
+        # Models run in parallel (each provider/model has its own rate limit); within a
+        # model, one question at a time.
+        for batch in await asyncio.gather(*(generate_all(r, spec) for spec in models)):
+            answers += batch
 
     limits = {p: asyncio.Semaphore(n) for p, n in CONCURRENCY.items()}
 
@@ -479,8 +501,18 @@ async def run(models: list[str], judges: list[str], runs: int, questions: Path |
                 verdict = Verdict(judge_spec, None, f"judge error: {error}", None)
         answer.verdicts.append(verdict)
 
+    # Groq judges only see `groq_judge_sample` questions spread over the list (the same
+    # ones for every model): their free-tier daily token budget cannot cover every answer.
+    step = max(1, len(cases) // max(1, groq_judge_sample))
+    sampled = {c.id for c in cases[::step][:groq_judge_sample]}
+
+    def judged_by(answer: Answer, judge_spec: str) -> bool:
+        return parse_spec(judge_spec)[0] != "groq" or answer.case_id in sampled
+
     started = time.perf_counter()
-    await asyncio.gather(*(score(a, j) for a in answers if a.error is None for j in judges))
+    await asyncio.gather(
+        *(score(a, j) for a in answers if a.error is None for j in judges if judged_by(a, j))
+    )
     print(f"judged {len(answers)} answers in {time.perf_counter() - started:.0f}s\n")
 
     report = summarize(answers, models, judges)
@@ -510,8 +542,14 @@ def main() -> None:
     parser.add_argument("--judges", nargs="+", default=["anthropic:claude-opus-5-5"])
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--questions", type=Path, default=None)
+    parser.add_argument(
+        "--groq-judge-sample",
+        type=int,
+        default=4,
+        help="Groq judges score only the first N questions per model (free-tier daily limit)",
+    )
     args = parser.parse_args()
-    asyncio.run(run(args.models, args.judges, args.runs, args.questions))
+    asyncio.run(run(args.models, args.judges, args.runs, args.questions, args.groq_judge_sample))
 
 
 if __name__ == "__main__":
