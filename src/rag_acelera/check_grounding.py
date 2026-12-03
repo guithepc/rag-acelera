@@ -270,9 +270,12 @@ def _unverified(result: Grounding) -> bool:
 async def run(benchmark: Path, judge_model: str) -> None:
     config = load_config()
     kb = load_knowledge_base(config.content_dir)
-    fixed_prompt = build_rag_fixed_prompt(kb)
-    index = chunk_index(config.content_dir)
     data = cast(dict[str, Any], json.loads(benchmark.read_text()))
+    # The prompt the models actually had; older files fall back to today's prompt.
+    fixed_prompt = str(data.get("fixed_prompt") or build_rag_fixed_prompt(kb))
+    saved = cast(dict[str, list[dict[str, Any]]], data.get("excerpts") or {})
+    # Older benchmark files don't carry the excerpts: rebuild them from the content folder.
+    index = chunk_index(config.content_dir) if not saved else {}
     models = cast(list[str], data["models"])
     answers = [a for a in cast(list[dict[str, Any]], data["answers"]) if not a.get("error")]
     questions = _questions(config.content_dir)
@@ -285,7 +288,10 @@ async def run(benchmark: Path, judge_model: str) -> None:
         usage = cast(dict[str, Any], answer.get("usage") or {})
         keys = cast(list[str], usage.get("chunks") or [])
         try:
-            excerpts = excerpts_for(keys, index)
+            if saved:
+                excerpts = format_chunks([SearchResult(**r) for r in saved[result.case_id]])
+            else:
+                excerpts = excerpts_for(keys, index)
             async with limit:
                 result.claims, result.cost_usd = await with_retry(
                     lambda: check(

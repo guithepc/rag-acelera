@@ -20,7 +20,7 @@ The script starts `uvicorn rag_acelera.main:app` on `127.0.0.1` on a free port (
 
 Requirements: `uv`, Google Chrome installed (Playwright uses `channel="chrome"`, no browser download), `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` in `.env`, Postgres running with the index built (`python -m rag_acelera.ingest`) for `RAG_MODE=rag`, and the content in `CONTENT_DIR` (default `~/acelera-conteudo`).
 
-Cost: the `streaming`, `citation`, `offer` and `mobile` journeys call the real model. A full run costs about US$ 0.10 with Opus 5.5 (the first question of each instance writes the cache). Run only the journeys your change touches.
+Cost: the `streaming`, `citation`, `offer` and `mobile` journeys call the real model. A full run cost about US$ 0.10 with Opus 5.5 and should cost about half that with Sonnet 5.5, the default (the first question of each instance writes the cache). Run only the journeys your change touches.
 
 ## Doctor
 

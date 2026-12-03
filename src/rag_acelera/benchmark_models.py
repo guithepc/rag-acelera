@@ -559,7 +559,18 @@ async def run(
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M")
     (out_dir / f"benchmark-{stamp}.json").write_text(
         json.dumps(
-            {"models": models, "judges": judges, "answers": [asdict(a) for a in answers]},
+            {
+                "models": models,
+                "judges": judges,
+                "fixed_prompt": fixed_prompt,
+                # What each question retrieved, so later checks (check_grounding) see
+                # exactly the material the models had, even after the content changes.
+                "excerpts": {
+                    cid: [asdict(r) for r in retrieval.results]
+                    for cid, retrieval in retrieval_of.items()
+                },
+                "answers": [asdict(a) for a in answers],
+            },
             ensure_ascii=False,
             indent=1,
         )
