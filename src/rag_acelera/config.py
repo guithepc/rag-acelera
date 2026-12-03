@@ -37,7 +37,7 @@ def load_config() -> Config:
     provider = os.environ.get("CHAT_PROVIDER", "anthropic")
     if provider not in get_args(Provider):
         raise ValueError(f"invalid CHAT_PROVIDER: {provider} (use anthropic or groq)")
-    model = os.environ.get("CHAT_MODEL", "claude-opus-5-5")
+    model = os.environ.get("CHAT_MODEL", "claude-sonnet-5-5")
     if (provider == "groq") == model.startswith("claude"):
         raise ValueError(f"CHAT_MODEL {model} does not match CHAT_PROVIDER {provider}")
     mode = os.environ.get("RAG_MODE", "rag")

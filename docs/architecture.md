@@ -189,7 +189,7 @@ Three layers:
 | Variable | Default | What it does |
 |---|---|---|
 | `CONTENT_DIR` | `~/acelera-conteudo` | content folder (outside the repo) |
-| `CHAT_MODEL` | `claude-opus-5-5` | Claude model |
+| `CHAT_MODEL` | `claude-sonnet-5-5` | Claude model (chosen by the benchmark, see the README) |
 | `CHAT_EFFORT` | `low` | effort (`low`, `medium`, `high`, `xhigh`, `max`) |
 | `CHAT_MAX_TOKENS` | `8000` | answer token limit |
 | `RAG_MODE` | `rag` | `rag` or `full_context` |

@@ -91,7 +91,7 @@ Details and the decisions behind each step: [docs/architecture.md](docs/architec
 
 ## Stack
 
-Python 3.13 · FastAPI (SSE streaming) · Claude Opus 5.5 · OpenAI embeddings · Postgres 17 + pgvector · psycopg 3 · uv · ruff · pyright strict · pytest · GitHub Actions (with Postgres in CI)
+Python 3.13 · FastAPI (SSE streaming) · Claude Sonnet 5.5 · OpenAI embeddings · Postgres 17 + pgvector · psycopg 3 · uv · ruff · pyright strict · pytest · GitHub Actions (with Postgres in CI)
 
 ## Run locally
 
@@ -118,7 +118,7 @@ The request takes up to 30 messages (`role` is `user` or `assistant`, `content` 
 
 ```
 data: {"type": "text", "text": "..."}                           # one per piece of the answer
-data: {"type": "done", "model": "claude-opus-5-5", "cost_usd": 0.011}
+data: {"type": "done", "model": "claude-sonnet-5-5", "cost_usd": 0.005}
 data: {"type": "error", "text": "..."}                          # instead of done, if something fails
 data: {"type": "done", "limited": "rate"}                      # after the limit message (see Limits below)
 ```

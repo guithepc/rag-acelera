@@ -316,7 +316,7 @@ def overview() -> Diagram:
             box(
                 c4,
                 r0,
-                "Claude Opus 5.5",
+                "Claude Sonnet 5.5",
                 "Anthropic · streaming",
                 "slate",
                 kind="api",
@@ -469,7 +469,7 @@ def question_flow() -> Diagram:
             box(
                 900,
                 370,
-                "Claude Opus 5.5",
+                "Claude Sonnet 5.5",
                 "Anthropic · streaming",
                 "slate",
                 kind="api",
