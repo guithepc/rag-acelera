@@ -1,0 +1,108 @@
+# Deploy
+
+Production runs on the VPS behind its Traefik: one `app` container (FastAPI on uvicorn, non-root) and one `db` container (Postgres 17 + pgvector). The database sits on an internal network and is never published. Traefik reaches the app over the external `traefik_proxy` network and gets the HTTPS certificate from the `letsencrypt` resolver.
+
+| File | What |
+|---|---|
+| `../Dockerfile` | Multi-stage image built with uv. No course content inside. |
+| `docker-compose.prod.yml` | Production stack, Traefik labels, volumes. |
+| `.env.example` | Variables for the server-side `deploy/.env` (names only). |
+| `docker-compose.prodtest.yml`, `prodtest.env` | Local check of the production stack, without Traefik. |
+
+## Prerequisites
+
+- The VPS (`root@187.124.48.2`) with Docker, Compose and the `traefik-proxy` stack running (network `traefik_proxy`, entrypoint `websecure`, certresolver `letsencrypt`, middlewares `ratelimit@file` and `secheaders@file`).
+- A DNS A record for the chat hostname pointing to the VPS, DNS only (like `hub.aceleradev.com.br`). With the Cloudflare proxy on, the app would see Cloudflare's IP instead of the lead's, which breaks per-IP rate limiting (PCT-103).
+- Folders on the server. Suggested: the repository in `/opt/rag-acelera`, the content in `/opt/rag-acelera-content` (outside the git checkout).
+
+The VPS is `x86_64`. The image is built on the server, so no cross-build is needed.
+
+## Content: what goes to the VPS
+
+Only `base/`, `instrucoes/` and `eval/*.yaml`. **Never `privado/` or `original/`.** Use explicit includes, never a broad copy:
+
+```bash
+rsync -av --delete \
+  --include='/base/***' --include='/instrucoes/***' \
+  --include='/eval/' --include='/eval/*.yaml' \
+  --exclude='*' \
+  ~/acelera-conteudo/ root@187.124.48.2:/opt/rag-acelera-content/
+```
+
+Check with `--dry-run` first. The compose file mounts only those three folders, read-only, so even a mistaken copy of `privado/` would not reach the container.
+
+## First deploy
+
+```bash
+ssh root@187.124.48.2
+git clone <repo-url> /opt/rag-acelera && cd /opt/rag-acelera
+cp deploy/.env.example deploy/.env && chmod 600 deploy/.env    # fill in, see below
+docker compose -f deploy/docker-compose.prod.yml up -d --build --wait
+docker compose -f deploy/docker-compose.prod.yml exec app python -m rag_acelera.ingest
+curl -s https://<CHAT_HOST>/health      # {"status":"ok"}
+```
+
+`deploy/.env` holds: `CHAT_HOST`, `CONTENT_PATH`, `POSTGRES_PASSWORD` (hex, `openssl rand -hex 24`), `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and optionally `CHAT_PROVIDER`, `CHAT_MODEL`, `CHAT_EFFORT`, `RAG_MODE`, `EMBEDDING_MODEL`, `RAG_TOP_K`, `RAG_TEXT_WEIGHT`, `GROQ_API_KEY`. The rate-limit and spend-cap variables from PCT-103 go in the same file (section reserved in `.env.example`). `DATABASE_URL`, `CONTENT_DIR` and `USAGE_LOG_FILE` are fixed by the compose file.
+
+Then a live check: one question through the real hostname, and confirm the answer streams word by word (Traefik and its middlewares must not buffer SSE).
+
+## Content changed
+
+```bash
+# from your machine: the rsync above, then
+ssh root@187.124.48.2 'cd /opt/rag-acelera && docker compose -f deploy/docker-compose.prod.yml exec app python -m rag_acelera.ingest && docker compose -f deploy/docker-compose.prod.yml restart app'
+```
+
+Ingestion only embeds what changed. The restart reloads `fatos.yaml` and the prompt, which the app reads once.
+
+## Update the code
+
+```bash
+cd /opt/rag-acelera
+docker tag rag-acelera:latest rag-acelera:previous   # keep the running image for rollback
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build --wait
+```
+
+## Rollback
+
+```bash
+docker tag rag-acelera:previous rag-acelera:latest
+docker compose -f deploy/docker-compose.prod.yml up -d --no-build --wait
+git checkout <previous-commit>    # so the next build matches what runs
+```
+
+The database needs no backup: everything in it is rebuilt by ingestion.
+
+## Logs
+
+```bash
+docker compose -f deploy/docker-compose.prod.yml logs -f app                       # uvicorn and errors
+docker compose -f deploy/docker-compose.prod.yml exec app tail -n 20 logs/usage.jsonl   # one line per question
+docker compose -f deploy/docker-compose.prod.yml cp app:/app/logs/usage.jsonl ./usage.jsonl
+```
+
+`usage.jsonl` lives in the `logs` volume and survives restarts and rebuilds. Container logs rotate at 10 MB x 5.
+
+## Spend limits
+
+Set a monthly limit in each console before going live, ideally on a key used only by this app:
+
+- Anthropic: Console > Settings > Limits (spend limit for the workspace that owns the key). A question costs US$ 0.011 to 0.03, so 1,000 questions a month is about US$ 11 to 30.
+- OpenAI: Settings > Limits (project budget). Only embeddings: cents per month.
+
+The app-level daily cap (PCT-103) is the first line of defense. The console limits are the hard stop.
+
+## Local check of the production stack
+
+Uses its own project name and port, so the dev database (project `rag-acelera`, port 5433) is never touched. API keys come from the repository's `.env`.
+
+```bash
+alias prodtest='docker compose -p rag-acelera-prodtest --env-file deploy/prodtest.env -f deploy/docker-compose.prod.yml -f deploy/docker-compose.prodtest.yml'
+prodtest up -d --build --wait
+prodtest exec app python -m rag_acelera.ingest
+curl -s localhost:8014/health
+curl -N localhost:8014/chat -H 'content-type: application/json' \
+  -d '{"messages":[{"role":"user","content":"Quanto custa?"}]}'
+prodtest down        # add -v to drop its database and logs volumes
+```
