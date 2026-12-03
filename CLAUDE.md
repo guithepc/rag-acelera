@@ -26,4 +26,6 @@ docker compose up -d --wait
 uv run --env-file .env uvicorn rag_acelera.main:app --reload
 uv run --env-file .env python -m rag_acelera.ingest
 uv run --env-file .env python -m rag_acelera.eval_retrieval [EVAL_FILE]
+uv run --env-file .env python -m rag_acelera.benchmark_models --models anthropic:claude-opus-5-5 groq:openai/gpt-oss-120b
+uv run --env-file .env python -m rag_acelera.check_grounding RESULTS_JSON
 ```
