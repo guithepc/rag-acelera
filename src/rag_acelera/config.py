@@ -1,48 +1,46 @@
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, cast, get_args
+from typing import cast, get_args
 
-from rag_acelera.agente import Esforco
-from rag_acelera.busca import TOP_K_PADRAO
-from rag_acelera.embeddings import MODELO_PADRAO
-from rag_acelera.indice import PESO_TEXTO_PADRAO
-
-ModoBase = Literal["rag", "contexto"]
+from rag_acelera.agent import Effort, Mode
+from rag_acelera.embeddings import DEFAULT_MODEL
+from rag_acelera.index import DEFAULT_TEXT_WEIGHT
+from rag_acelera.retrieval import DEFAULT_TOP_K
 
 
 @dataclass(frozen=True)
 class Config:
-    conteudo_dir: Path
-    modelo: str
-    esforco: Esforco
+    content_dir: Path
+    model: str
+    effort: Effort
     max_tokens: int
-    registro_arquivo: Path
-    modo_base: ModoBase
+    usage_log_file: Path
+    rag_mode: Mode
     database_url: str
-    embedding_modelo: str
+    embedding_model: str
     top_k: int
-    peso_texto: float
+    text_weight: float
 
 
-def ler_config() -> Config:
-    esforco = os.environ.get("CHAT_ESFORCO", "low")
-    if esforco not in get_args(Esforco):
-        raise ValueError(f"CHAT_ESFORCO inválido: {esforco}")
-    modo = os.environ.get("MODO_BASE", "rag")
-    if modo not in get_args(ModoBase):
-        raise ValueError(f"MODO_BASE inválido: {modo} (use rag ou contexto)")
+def load_config() -> Config:
+    effort = os.environ.get("CHAT_EFFORT", "low")
+    if effort not in get_args(Effort):
+        raise ValueError(f"invalid CHAT_EFFORT: {effort}")
+    mode = os.environ.get("RAG_MODE", "rag")
+    if mode not in get_args(Mode):
+        raise ValueError(f"invalid RAG_MODE: {mode} (use rag or full_context)")
     return Config(
-        conteudo_dir=Path(os.environ.get("CONTEUDO_DIR", "~/acelera-conteudo")).expanduser(),
-        modelo=os.environ.get("CHAT_MODELO", "claude-opus-5-5"),
-        esforco=cast(Esforco, esforco),
+        content_dir=Path(os.environ.get("CONTENT_DIR", "~/acelera-conteudo")).expanduser(),
+        model=os.environ.get("CHAT_MODEL", "claude-opus-5-5"),
+        effort=cast(Effort, effort),
         max_tokens=int(os.environ.get("CHAT_MAX_TOKENS", "8000")),
-        registro_arquivo=Path(os.environ.get("REGISTRO_ARQUIVO", "registros/conversas.jsonl")),
-        modo_base=cast(ModoBase, modo),
+        usage_log_file=Path(os.environ.get("USAGE_LOG_FILE", "logs/usage.jsonl")),
+        rag_mode=cast(Mode, mode),
         database_url=os.environ.get(
             "DATABASE_URL", "postgresql://acelera:acelera@localhost:5433/acelera"
         ),
-        embedding_modelo=os.environ.get("EMBEDDING_MODELO", MODELO_PADRAO),
-        top_k=int(os.environ.get("RAG_TOP_K", str(TOP_K_PADRAO))),
-        peso_texto=float(os.environ.get("RAG_PESO_TEXTO", str(PESO_TEXTO_PADRAO))),
+        embedding_model=os.environ.get("EMBEDDING_MODEL", DEFAULT_MODEL),
+        top_k=int(os.environ.get("RAG_TOP_K", str(DEFAULT_TOP_K))),
+        text_weight=float(os.environ.get("RAG_TEXT_WEIGHT", str(DEFAULT_TEXT_WEIGHT))),
     )

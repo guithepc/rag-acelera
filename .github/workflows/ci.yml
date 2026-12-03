@@ -24,7 +24,7 @@ jobs:
           --health-retries 15
     env:
       DATABASE_URL: postgresql://acelera:acelera@localhost:5433/acelera
-      EXIGIR_BANCO: "1"
+      REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -37,5 +37,5 @@ jobs:
         run: uv run ruff format --check .
       - name: Typecheck
         run: uv run pyright
-      - name: Testes
+      - name: Tests
         run: uv run pytest

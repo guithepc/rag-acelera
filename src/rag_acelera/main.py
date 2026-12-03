@@ -7,113 +7,112 @@ from anthropic import APIError, AsyncAnthropic
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from openai import AsyncOpenAI, OpenAIError
-from psycopg import Error as ErroBanco
+from psycopg import Error as PsycopgError
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, Field, model_validator
 
-from rag_acelera.agente import Agente, Fim, Mensagem, Papel, Respondedor, Trecho
-from rag_acelera.busca import RecuperadorPostgres
-from rag_acelera.config import ler_config
-from rag_acelera.conteudo import carregar_base
-from rag_acelera.embeddings import EmbedderOpenAI
-from rag_acelera.prompt import montar_prompt_fixo_rag, montar_prompt_sistema
-from rag_acelera.registro import Registro
+from rag_acelera.agent import Agent, Done, Message, Responder, Role, TextDelta
+from rag_acelera.config import load_config
+from rag_acelera.content import load_knowledge_base
+from rag_acelera.embeddings import OpenAIEmbedder
+from rag_acelera.prompt import build_full_context_prompt, build_rag_fixed_prompt
+from rag_acelera.retrieval import PostgresRetriever
+from rag_acelera.usage_log import UsageLog
 
 logger = logging.getLogger(__name__)
 
-MAXIMO_MENSAGENS = 30
-TAMANHO_MAXIMO_MENSAGEM = 2000
-RESPOSTA_ERRO = "Tive um problema para responder agora. Tenta de novo em instantes?"
+MAX_MESSAGES = 30
+MAX_MESSAGE_LENGTH = 2000
+# Shown to the lead, so it stays in Portuguese.
+ERROR_REPLY = "Tive um problema para responder agora. Tenta de novo em instantes?"
 
 
-class MensagemEntrada(BaseModel):
-    papel: Papel
-    conteudo: str = Field(min_length=1, max_length=TAMANHO_MAXIMO_MENSAGEM)
+class MessageIn(BaseModel):
+    role: Role
+    content: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
 
 
-class ChatEntrada(BaseModel):
-    mensagens: list[MensagemEntrada] = Field(min_length=1, max_length=MAXIMO_MENSAGENS)
+class ChatRequest(BaseModel):
+    messages: list[MessageIn] = Field(min_length=1, max_length=MAX_MESSAGES)
 
     @model_validator(mode="after")
-    def termina_com_usuario(self) -> Self:
-        if self.mensagens[-1].papel != "user":
-            raise ValueError("a última mensagem precisa ser do usuário")
+    def ends_with_user(self) -> Self:
+        if self.messages[-1].role != "user":
+            raise ValueError("the last message must come from the user")
         return self
 
 
-def criar_agente_padrao() -> tuple[Respondedor, Registro]:
-    config = ler_config()
-    base = carregar_base(config.conteudo_dir)
-    if config.modo_base == "contexto":
-        prompt_fixo, recuperador = montar_prompt_sistema(base), None
+def build_default_agent() -> tuple[Responder, UsageLog]:
+    config = load_config()
+    kb = load_knowledge_base(config.content_dir)
+    if config.rag_mode == "full_context":
+        fixed_prompt, retriever = build_full_context_prompt(kb), None
     else:
-        prompt_fixo = montar_prompt_fixo_rag(base)
-        recuperador = RecuperadorPostgres(
+        fixed_prompt = build_rag_fixed_prompt(kb)
+        retriever = PostgresRetriever(
             pool=AsyncConnectionPool(config.database_url, min_size=1, max_size=5, open=False),
-            embedder=EmbedderOpenAI(AsyncOpenAI(), config.embedding_modelo),
-            campanha=base.campanha_ativa,
+            embedder=OpenAIEmbedder(AsyncOpenAI(), config.embedding_model),
+            campaign=kb.active_campaign,
             k=config.top_k,
-            peso_texto=config.peso_texto,
+            text_weight=config.text_weight,
         )
-    agente = Agente(
-        cliente=AsyncAnthropic(),
-        prompt_fixo=prompt_fixo,
-        modelo=config.modelo,
-        esforco=config.esforco,
+    agent = Agent(
+        client=AsyncAnthropic(),
+        fixed_prompt=fixed_prompt,
+        model=config.model,
+        effort=config.effort,
         max_tokens=config.max_tokens,
-        recuperador=recuperador,
+        retriever=retriever,
     )
-    return agente, Registro(config.registro_arquivo)
+    return agent, UsageLog(config.usage_log_file)
 
 
-def create_app(agente: Respondedor | None = None, registro: Registro | None = None) -> FastAPI:
+def create_app(agent: Responder | None = None, usage_log: UsageLog | None = None) -> FastAPI:
     app = FastAPI(title="RAG Acelera")
-    estado: dict[str, tuple[Respondedor, Registro | None]] = {}
+    state: dict[str, tuple[Responder, UsageLog | None]] = {}
 
-    def dependencias() -> tuple[Respondedor, Registro | None]:
-        if "agente" not in estado:
-            estado["agente"] = (agente, registro) if agente else criar_agente_padrao()
-        return estado["agente"]
+    def dependencies() -> tuple[Responder, UsageLog | None]:
+        if "agent" not in state:
+            state["agent"] = (agent, usage_log) if agent else build_default_agent()
+        return state["agent"]
 
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
     @app.post("/chat")
-    def chat(entrada: ChatEntrada) -> StreamingResponse:
-        respondedor, reg = dependencias()
-        mensagens = [Mensagem(m.papel, m.conteudo) for m in entrada.mensagens]
-        return StreamingResponse(
-            _eventos(respondedor, reg, mensagens), media_type="text/event-stream"
-        )
+    def chat(request: ChatRequest) -> StreamingResponse:
+        responder, log = dependencies()
+        messages = [Message(m.role, m.content) for m in request.messages]
+        return StreamingResponse(_events(responder, log, messages), media_type="text/event-stream")
 
     return app
 
 
-async def _eventos(
-    respondedor: Respondedor, registro: Registro | None, mensagens: list[Mensagem]
+async def _events(
+    responder: Responder, usage_log: UsageLog | None, messages: list[Message]
 ) -> AsyncIterator[str]:
-    resposta: list[str] = []
+    answer: list[str] = []
     try:
-        async for evento in respondedor.responder(mensagens):
-            match evento:
-                case Trecho(texto=texto):
-                    resposta.append(texto)
-                    yield _sse({"tipo": "texto", "texto": texto})
-                case Fim(uso=uso):
-                    if registro:
-                        registro.gravar(mensagens[-1].conteudo, "".join(resposta), uso)
-                    yield _sse({"tipo": "fim", "modelo": uso.modelo, "custo_usd": uso.custo_usd})
+        async for event in responder.respond(messages):
+            match event:
+                case TextDelta(text=text):
+                    answer.append(text)
+                    yield _sse({"type": "text", "text": text})
+                case Done(usage=usage):
+                    if usage_log:
+                        usage_log.write(messages[-1].content, "".join(answer), usage)
+                    yield _sse({"type": "done", "model": usage.model, "cost_usd": usage.cost_usd})
     except APIError:
-        logger.exception("falha ao chamar o modelo")
-        yield _sse({"tipo": "erro", "texto": RESPOSTA_ERRO})
-    except (OpenAIError, ErroBanco):
-        logger.exception("falha na busca (embeddings ou banco)")
-        yield _sse({"tipo": "erro", "texto": RESPOSTA_ERRO})
+        logger.exception("model call failed")
+        yield _sse({"type": "error", "text": ERROR_REPLY})
+    except (OpenAIError, PsycopgError):
+        logger.exception("retrieval failed (embeddings or database)")
+        yield _sse({"type": "error", "text": ERROR_REPLY})
 
 
-def _sse(dados: dict[str, object]) -> str:
-    return f"data: {json.dumps(dados, ensure_ascii=False)}\n\n"
+def _sse(data: dict[str, object]) -> str:
+    return f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 app = create_app()

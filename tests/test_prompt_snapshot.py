@@ -7,9 +7,9 @@ means updating these strings in the same commit.
 
 from pathlib import Path
 
-from rag_acelera.conteudo import carregar_base
-from rag_acelera.indice import Resultado
-from rag_acelera.prompt import formatar_pedacos, montar_prompt_fixo_rag, montar_prompt_sistema
+from rag_acelera.content import load_knowledge_base
+from rag_acelera.index import SearchResult
+from rag_acelera.prompt import build_full_context_prompt, build_rag_fixed_prompt, format_chunks
 
 FULL_CONTEXT_PROMPT = (
     "<persona>\n"
@@ -106,16 +106,16 @@ CHUNKS_BLOCK = (
 NO_CHUNKS_BLOCK = "<base>\n(nenhum trecho encontrado para esta pergunta)\n</base>"
 
 
-def _result(key: str, source: str, section: str, text: str) -> Resultado:
-    return Resultado(key, "x.md", source, section, text, 0.1, 1, None, 0.2)
+def _result(key: str, source: str, section: str, text: str) -> SearchResult:
+    return SearchResult(key, "x.md", source, section, text, 0.1, 1, None, 0.2)
 
 
-def test_full_context_prompt_is_pinned(conteudo: Path) -> None:
-    assert montar_prompt_sistema(carregar_base(conteudo)) == FULL_CONTEXT_PROMPT
+def test_full_context_prompt_is_pinned(content_dir: Path) -> None:
+    assert build_full_context_prompt(load_knowledge_base(content_dir)) == FULL_CONTEXT_PROMPT
 
 
-def test_rag_fixed_prompt_is_pinned(conteudo: Path) -> None:
-    assert montar_prompt_fixo_rag(carregar_base(conteudo)) == RAG_FIXED_PROMPT
+def test_rag_fixed_prompt_is_pinned(content_dir: Path) -> None:
+    assert build_rag_fixed_prompt(load_knowledge_base(content_dir)) == RAG_FIXED_PROMPT
 
 
 def test_chunks_block_is_pinned() -> None:
@@ -127,8 +127,8 @@ def test_chunks_block_is_pinned() -> None:
         _result("aulas/06-03.md#", lesson, "", "Aula fictícia."),
     ]
 
-    assert formatar_pedacos(results) == CHUNKS_BLOCK
+    assert format_chunks(results) == CHUNKS_BLOCK
 
 
 def test_empty_chunks_block_is_pinned() -> None:
-    assert formatar_pedacos([]) == NO_CHUNKS_BLOCK
+    assert format_chunks([]) == NO_CHUNKS_BLOCK
