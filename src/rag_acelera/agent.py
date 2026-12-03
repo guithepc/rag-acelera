@@ -1,6 +1,6 @@
 import time
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal, Protocol
 
 from anthropic import AsyncAnthropic, omit
@@ -128,10 +128,7 @@ class Agent:
         yield Done(_usage(final, time.perf_counter() - start, first_token, retrieval))
 
     async def _retrieve(self, messages: list[Message]) -> Retrieval | None:
-        if self._retriever is None:
-            return None
-        questions = [m.content for m in messages if m.role == "user"]
-        return await self._retriever.retrieve(questions)
+        return await retrieve_for(self._retriever, messages)
 
     def _system(self, retrieval: Retrieval | None) -> list[BetaTextBlockParam]:
         fixed: BetaTextBlockParam = {
@@ -159,28 +156,43 @@ def _usage(
     u = final.usage
     cache_read = u.cache_read_input_tokens or 0
     cache_write = u.cache_creation_input_tokens or 0
-    model_cost = cost_usd(final.model, u.input_tokens, cache_read, cache_write, u.output_tokens)
-    retrieval_cost = None
-    if retrieval is not None:
-        retrieval_cost = embedding_cost_usd(retrieval.embedding_model, retrieval.embedding_tokens)
-    total = model_cost
-    if model_cost is not None and retrieval_cost is not None:
-        total = round(model_cost + retrieval_cost, 6)
-    return Usage(
+    usage = Usage(
         model=final.model,
         input_tokens=u.input_tokens,
         cache_read_tokens=cache_read,
         cache_write_tokens=cache_write,
         output_tokens=u.output_tokens,
-        cost_usd=total,
+        cost_usd=cost_usd(final.model, u.input_tokens, cache_read, cache_write, u.output_tokens),
         latency_s=round(latency, 3),
         first_token_s=None if first_token is None else round(first_token, 3),
         stop_reason=final.stop_reason,
-        mode="full_context" if retrieval is None else "rag",
-        retrieval_s=None if retrieval is None else retrieval.latency_s,
-        embedding_tokens=0 if retrieval is None else retrieval.embedding_tokens,
+    )
+    return with_retrieval(usage, retrieval)
+
+
+async def retrieve_for(retriever: Retriever | None, messages: list[Message]) -> Retrieval | None:
+    """Runs retrieval on the user's questions, or returns None in full-context mode."""
+    if retriever is None:
+        return None
+    return await retriever.retrieve([m.content for m in messages if m.role == "user"])
+
+
+def with_retrieval(usage: Usage, retrieval: Retrieval | None) -> Usage:
+    """Adds the retrieval fields and the embedding cost to a generator's usage."""
+    if retrieval is None:
+        return usage
+    retrieval_cost = embedding_cost_usd(retrieval.embedding_model, retrieval.embedding_tokens)
+    total = usage.cost_usd
+    if total is not None and retrieval_cost is not None:
+        total = round(total + retrieval_cost, 6)
+    return replace(
+        usage,
+        cost_usd=total,
+        mode="rag",
+        retrieval_s=retrieval.latency_s,
+        embedding_tokens=retrieval.embedding_tokens,
         retrieval_cost_usd=retrieval_cost,
-        chunks=() if retrieval is None else tuple(r.key for r in retrieval.results),
+        chunks=tuple(r.key for r in retrieval.results),
     )
 
 

@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
 from typing import Self
 
@@ -15,6 +16,7 @@ from rag_acelera.agent import Agent, Done, Message, Responder, Role, TextDelta
 from rag_acelera.config import load_config
 from rag_acelera.content import load_knowledge_base
 from rag_acelera.embeddings import OpenAIEmbedder
+from rag_acelera.openai_compatible import GROQ_BASE_URL, OpenAICompatibleAgent
 from rag_acelera.prompt import build_full_context_prompt, build_rag_fixed_prompt
 from rag_acelera.retrieval import PostgresRetriever
 from rag_acelera.usage_log import UsageLog
@@ -56,14 +58,24 @@ def build_default_agent() -> tuple[Responder, UsageLog]:
             k=config.top_k,
             text_weight=config.text_weight,
         )
-    agent = Agent(
-        client=AsyncAnthropic(),
-        fixed_prompt=fixed_prompt,
-        model=config.model,
-        effort=config.effort,
-        max_tokens=config.max_tokens,
-        retriever=retriever,
-    )
+    agent: Responder
+    if config.provider == "groq":
+        agent = OpenAICompatibleAgent(
+            client=AsyncOpenAI(api_key=os.environ["GROQ_API_KEY"], base_url=GROQ_BASE_URL),
+            fixed_prompt=fixed_prompt,
+            model=config.model,
+            max_tokens=config.max_tokens,
+            retriever=retriever,
+        )
+    else:
+        agent = Agent(
+            client=AsyncAnthropic(),
+            fixed_prompt=fixed_prompt,
+            model=config.model,
+            effort=config.effort,
+            max_tokens=config.max_tokens,
+            retriever=retriever,
+        )
     return agent, UsageLog(config.usage_log_file)
 
 
