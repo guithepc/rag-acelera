@@ -1,0 +1,15 @@
+# Local check of the production setup, without Traefik. Use with prodtest.env and a separate
+# project name so the dev database (project rag-acelera, port 5433) is never touched:
+#
+#   docker compose -p rag-acelera-prodtest --env-file deploy/prodtest.env \
+#     -f deploy/docker-compose.prod.yml -f deploy/docker-compose.prodtest.yml up -d --build --wait
+services:
+  app:
+    ports:
+      - "127.0.0.1:${PRODTEST_PORT:-8014}:8000"
+
+networks:
+  # A plain local network instead of the VPS's external Traefik network.
+  traefik_proxy:
+    external: false
+    name: rag-acelera-prodtest_proxy

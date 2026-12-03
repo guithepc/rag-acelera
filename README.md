@@ -144,6 +144,10 @@ A limited request is not an error: it answers HTTP 200 with one `text` event (a 
 
 The counters live in memory, so run one worker. Behind Traefik set `TRUST_PROXY=true`: the visitor is then the right-most `X-Forwarded-For` entry, the one Traefik appends (entries to its left come from the client). Without a proxy, keep it `false` and the socket address is used.
 
+## Deploy
+
+Production runs in Docker behind Traefik on a VPS: a multi-stage image built with uv (non-root, no course content inside) and a compose file with the app and Postgres. Steps, content sync, rollback and spend limits: [deploy/README.md](deploy/README.md).
+
 ## Checks
 
 The same ones CI runs on every PR. The index tests need Postgres running (without it they are skipped; `REQUIRE_DB=1` makes them fail instead):
