@@ -42,7 +42,7 @@ docker compose -f deploy/docker-compose.prod.yml exec app python -m rag_acelera.
 curl -s https://<CHAT_HOST>/health      # {"status":"ok"}
 ```
 
-`deploy/.env` holds: `CHAT_HOST`, `CONTENT_PATH`, `POSTGRES_PASSWORD` (hex, `openssl rand -hex 24`), `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and optionally `CHAT_PROVIDER`, `CHAT_MODEL`, `CHAT_EFFORT`, `RAG_MODE`, `EMBEDDING_MODEL`, `RAG_TOP_K`, `RAG_TEXT_WEIGHT`, `GROQ_API_KEY`. The rate-limit and spend-cap variables from PCT-103 go in the same file (section reserved in `.env.example`). `DATABASE_URL`, `CONTENT_DIR` and `USAGE_LOG_FILE` are fixed by the compose file.
+`deploy/.env` holds: `CHAT_HOST`, `CONTENT_PATH`, `POSTGRES_PASSWORD` (hex, `openssl rand -hex 24`), `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and optionally `CHAT_PROVIDER`, `CHAT_MODEL`, `CHAT_EFFORT`, `RAG_MODE`, `EMBEDDING_MODEL`, `RAG_TOP_K`, `RAG_TEXT_WEIGHT`, `GROQ_API_KEY`. The limits go in the same file too: `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` and `DAILY_SPEND_LIMIT_USD` (see the root README, section Limits). `DATABASE_URL`, `CONTENT_DIR`, `USAGE_LOG_FILE` and `TRUST_PROXY=true` are fixed by the compose file.
 
 Then a live check: one question through the real hostname, and confirm the answer streams word by word (Traefik and its middlewares must not buffer SSE).
 
