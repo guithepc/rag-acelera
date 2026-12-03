@@ -1,17 +1,20 @@
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast, get_args
+from typing import Literal, cast, get_args
 
 from rag_acelera.agent import Effort, Mode
 from rag_acelera.embeddings import DEFAULT_MODEL
 from rag_acelera.index import DEFAULT_TEXT_WEIGHT
 from rag_acelera.retrieval import DEFAULT_TOP_K
 
+Provider = Literal["anthropic", "groq"]
+
 
 @dataclass(frozen=True)
 class Config:
     content_dir: Path
+    provider: Provider
     model: str
     effort: Effort
     max_tokens: int
@@ -27,12 +30,19 @@ def load_config() -> Config:
     effort = os.environ.get("CHAT_EFFORT", "low")
     if effort not in get_args(Effort):
         raise ValueError(f"invalid CHAT_EFFORT: {effort}")
+    provider = os.environ.get("CHAT_PROVIDER", "anthropic")
+    if provider not in get_args(Provider):
+        raise ValueError(f"invalid CHAT_PROVIDER: {provider} (use anthropic or groq)")
+    model = os.environ.get("CHAT_MODEL", "claude-opus-5-5")
+    if (provider == "groq") == model.startswith("claude"):
+        raise ValueError(f"CHAT_MODEL {model} does not match CHAT_PROVIDER {provider}")
     mode = os.environ.get("RAG_MODE", "rag")
     if mode not in get_args(Mode):
         raise ValueError(f"invalid RAG_MODE: {mode} (use rag or full_context)")
     return Config(
         content_dir=Path(os.environ.get("CONTENT_DIR", "~/acelera-conteudo")).expanduser(),
-        model=os.environ.get("CHAT_MODEL", "claude-opus-5-5"),
+        provider=cast(Provider, provider),
+        model=model,
         effort=cast(Effort, effort),
         max_tokens=int(os.environ.get("CHAT_MAX_TOKENS", "8000")),
         usage_log_file=Path(os.environ.get("USAGE_LOG_FILE", "logs/usage.jsonl")),
