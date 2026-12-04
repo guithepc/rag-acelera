@@ -6,8 +6,6 @@ A ChatGPT-style chat that answers questions from people considering [Acelera Dev
 
 **Try it live: [chat.aceleradev.com.br](https://chat.aceleradev.com.br)** (in Portuguese; ask something like "Quanto custa?" or "Não sei programar, vale a pena?").
 
-<p align="center"><a href="https://chat.aceleradev.com.br"><img alt="RAG Acelera chat: Onde a sua carreira está travando hoje?" src="src/rag_acelera/static/og.jpg" width="720"></a></p>
-
 Under the hood it is **RAG** (Retrieval-Augmented Generation): each question retrieves the right passages from a vector database, and only those go to Claude. Quality and cost were **measured, not assumed**: the retrieval strategy was chosen with an eval, and RAG was compared side by side with the simplest alternative (putting the whole knowledge base in the prompt).
 
 | | |
