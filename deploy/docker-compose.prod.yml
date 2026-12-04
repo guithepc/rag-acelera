@@ -52,9 +52,9 @@ services:
       traefik.http.routers.rag-acelera.rule: Host(`${CHAT_HOST:?set CHAT_HOST}`)
       traefik.http.routers.rag-acelera.entrypoints: websecure
       traefik.http.routers.rag-acelera.tls.certresolver: letsencrypt
-      # waf@file is left out on purpose: Coraza inspects response bodies and may buffer the
-      # SSE stream. Add it only after checking that answers still stream word by word.
-      traefik.http.routers.rag-acelera.middlewares: ratelimit@file,secheaders@file
+      # waf@file (Coraza) inspects only text/plain, text/html and text/xml responses, so the
+      # SSE stream (text/event-stream) still flows word by word; checked live (PCT-114).
+      traefik.http.routers.rag-acelera.middlewares: waf@file,ratelimit@file,secheaders@file
       traefik.http.services.rag-acelera.loadbalancer.server.port: "8000"
     networks:
       - internal
