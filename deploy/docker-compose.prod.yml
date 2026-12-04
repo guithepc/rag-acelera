@@ -52,9 +52,18 @@ services:
       traefik.http.routers.rag-acelera.rule: Host(`${CHAT_HOST:?set CHAT_HOST}`)
       traefik.http.routers.rag-acelera.entrypoints: websecure
       traefik.http.routers.rag-acelera.tls.certresolver: letsencrypt
-      # waf@file (Coraza) inspects only text/plain, text/html and text/xml responses, so the
-      # SSE stream (text/event-stream) still flows word by word; checked live (PCT-114).
+      # Everything goes through the WAF (Coraza) except the answer stream below.
       traefik.http.routers.rag-acelera.middlewares: waf@file,ratelimit@file,secheaders@file
+      # POST /chat skips the WAF: the Coraza plugin holds the whole response before sending
+      # it, which turns the word-by-word SSE stream into one block (measured live, PCT-114).
+      # Little is lost: the WAF here does not read request bodies (SecRequestBodyAccess Off),
+      # and /chat validates its JSON and has its own per-visitor and daily spend limits.
+      traefik.http.routers.rag-acelera-chat.rule: Host(`${CHAT_HOST}`) && Path(`/chat`) && Method(`POST`)
+      traefik.http.routers.rag-acelera-chat.entrypoints: websecure
+      traefik.http.routers.rag-acelera-chat.tls.certresolver: letsencrypt
+      traefik.http.routers.rag-acelera-chat.middlewares: ratelimit@file,secheaders@file
+      traefik.http.routers.rag-acelera-chat.service: rag-acelera
+      traefik.http.routers.rag-acelera.service: rag-acelera
       traefik.http.services.rag-acelera.loadbalancer.server.port: "8000"
     networks:
       - internal

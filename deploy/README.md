@@ -11,7 +11,7 @@ Production runs on the VPS behind its Traefik: one `app` container (FastAPI on u
 
 ## Prerequisites
 
-- The VPS (`root@187.124.48.2`) with Docker, Compose and the `traefik-proxy` stack running (network `traefik_proxy`, entrypoint `websecure`, certresolver `letsencrypt`, middlewares `waf@file`, `ratelimit@file` and `secheaders@file`).
+- The VPS (`root@187.124.48.2`) with Docker, Compose and the `traefik-proxy` stack running (network `traefik_proxy`, entrypoint `websecure`, certresolver `letsencrypt`, middlewares `waf@file`, `ratelimit@file` and `secheaders@file`; `POST /chat` skips the WAF because the Coraza plugin buffers the SSE stream).
 - A DNS A record for the chat hostname pointing to the VPS, DNS only (like `hub.aceleradev.com.br`). With the Cloudflare proxy on, the app would see Cloudflare's IP instead of the lead's, which breaks per-IP rate limiting (PCT-103).
 - Folders on the server. Suggested: the repository in `/opt/rag-acelera`, the content in `/opt/rag-acelera-content` (outside the git checkout).
 
