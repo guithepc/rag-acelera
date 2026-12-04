@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel do chat</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<!-- Served only by GET /admin to a logged-in session. The numbers come from /admin/data. -->
+<body>
+  <main class="viz-root">
+    <header class="head">
+      <div>
+        <h1>Painel do chat</h1>
+        <p class="sub" id="since">carregando…</p>
+      </div>
+      <div class="controls" role="group" aria-label="Período">
+        <button type="button" data-days="1">Hoje</button>
+        <button type="button" data-days="7">7 dias</button>
+        <button type="button" data-days="30">30 dias</button>
+        <button type="button" data-days="90">90 dias</button>
+        <button type="button" id="refresh" aria-label="Atualizar">↻</button>
+        <button type="button" id="logout">Sair</button>
+      </div>
+    </header>
+
+    <p class="error" id="error" hidden></p>
+
+    <section class="kpis" id="kpis" aria-label="Totais do período"></section>
+
+    <div class="grid two">
+      <section class="card">
+        <h2>Funil</h2>
+        <p class="hint">Por sessão. Engajada = <span id="engaged-n">3</span>+ perguntas. A venda aparece no Kiwify com <code>utm_source=Chatbot</code>.</p>
+        <div id="funnel" class="funnel"></div>
+      </section>
+      <section class="card">
+        <h2>Cliques nos links</h2>
+        <p class="hint">Onde a pessoa clicou para ir à página de vendas.</p>
+        <div id="clicks"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Sessões por dia</h2>
+      <div id="by-day" class="daily"></div>
+      <div id="by-day-axis" class="axis"></div>
+      <details class="table-view">
+        <summary>Ver tabela</summary>
+        <div id="by-day-table"></div>
+      </details>
+    </section>
+
+    <div class="grid three">
+      <section class="card"><h2>Origem</h2><div id="by-source"></div></section>
+      <section class="card"><h2>Cidade</h2><div id="by-place"></div></section>
+      <section class="card"><h2>Dispositivo</h2><div id="by-device"></div></section>
+    </div>
+
+    <section class="card">
+      <h2>Perguntas mais comuns</h2>
+      <div id="top-questions"></div>
+    </section>
+
+    <section class="card">
+      <h2>Sessões recentes</h2>
+      <div id="recent"></div>
+    </section>
+
+    <footer class="foot">
+      Sem IP nem dado pessoal: visitante e sessão são IDs aleatórios do navegador.
+      <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).
+    </footer>
+  </main>
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+  <script src="/admin.js"></script>
+</body>
+</html>

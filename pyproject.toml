@@ -10,6 +10,7 @@ license = "MIT"
 dependencies = [
     "anthropic>=2.12.0",
     "fastapi>=0.165.0",
+    "maxminddb>=2.6",
     "openai>=3.63.0",
     "psycopg[binary,pool]>=3.3.9",
     "pyyaml>=6.0.4",
