@@ -15,7 +15,7 @@ const el = {
   send: document.getElementById("send"),
   suggestions: document.getElementById("suggestions"),
   campaign: document.getElementById("campaign"),
-  checkout: document.getElementById("checkout"),
+  buy: document.getElementById("buy"),
   theme: document.getElementById("toggle-theme"),
 };
 
@@ -42,8 +42,8 @@ async function loadPage() {
   }
   lessons = new Map(page.lessons.map((l) => [lessonKey(l.module, l.lesson), l]));
   const { offer } = page;
-  if (offer.checkout_url) el.checkout.href = offer.checkout_url;
-  else el.checkout.hidden = true;
+  if (offer.sales_url_header) el.buy.href = offer.sales_url_header;
+  else el.buy.hidden = true;
   el.campaign.textContent = campaignLabel(offer);
 }
 
@@ -376,8 +376,9 @@ function sourcesTable(markdown) {
 // not the numbers the model wrote.
 function offerCard(markdown) {
   const { offer, guarantee_days: guarantee } = page;
-  if (!offer.checkout_url || offer.price == null) return null;
-  const mentionsPrice = /R\$\s?\d/.test(markdown) || markdown.includes(offer.checkout_url);
+  if (!offer.sales_url_card || offer.price == null) return null;
+  const salesHost = new URL(offer.sales_url_card).host;
+  const mentionsPrice = /R\$\s?\d/.test(markdown) || markdown.includes(salesHost);
   if (!mentionsPrice) return null;
 
   const price = new Intl.NumberFormat("pt-BR", {
@@ -395,7 +396,7 @@ function offerCard(markdown) {
   card.innerHTML =
     `<div><div class="offer-price">${escapeHtml(price)} <span>à vista${escapeHtml(installments)}</span></div>` +
     `<div class="offer-items">${escapeHtml(items)}</div></div>` +
-    `<a class="btn" href="${escapeHtml(offer.checkout_url)}" target="_blank" rel="noopener">Garantir minha vaga</a>`;
+    `<a class="btn" href="${escapeHtml(offer.sales_url_card)}" target="_blank" rel="noopener">Garantir minha vaga</a>`;
   return card;
 }
 

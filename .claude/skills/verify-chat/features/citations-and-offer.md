@@ -1,11 +1,11 @@
 # Citations and offer
 
-When the answer cites a lesson ("Módulo 06, Aula 02"), the citation is highlighted in the text and the "onde o Acelera resolve isso" table appears with the lesson's title and duration. When the answer talks about price, the offer card appears with values from `fatos.yaml` and the checkout button.
+When the answer cites a lesson ("Módulo 06, Aula 02"), the citation is highlighted in the text and the "onde o Acelera resolve isso" table appears with the lesson's title and duration. When the answer talks about price, the offer card appears with values from `fatos.yaml` and the sales page button.
 
 ## Sub-features
 
 - `citation`: highlighted citations (`.citation`) and a `.sources` table with only lessons that exist in `/page`.
-- `offer`: `.offer` card with price, installments, access, guarantee and checkout.
+- `offer`: `.offer` card with price, installments, access, guarantee and the sales page button.
 
 ## How to get to it (user POV)
 
@@ -22,4 +22,4 @@ Preconditions: server started by the script; content with public lessons in Mód
 ## Gotchas
 
 - The table uses the module and lesson numbers the model cited and looks up title and duration in `/page`. If the model cites a lesson that does not exist, it stays out of the table. That is on purpose.
-- The card appears when the text has "R$ <number>" or the checkout link. If the active campaign has no price or checkout (regular offer still with a TODO), the card does not appear and the `offer` journey fails. That is the signal that `fatos.yaml` is incomplete.
+- The card appears when the text has "R$ <number>" or the sales page link. If the active campaign has no price or sales page (the regular offer has none yet), the card does not appear and the `offer` journey fails. That is the signal that `fatos.yaml` is incomplete.

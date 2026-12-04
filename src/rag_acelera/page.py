@@ -1,12 +1,13 @@
 """Data the chat page needs: the active offer and the list of public lessons.
 
-The page shows price, guarantee and checkout from `fatos.yaml`, never from the model's
+The page shows price, guarantee and the sales page link from `fatos.yaml`, never from the model's
 text, and looks up the lessons the answer cites. Lesson text never leaves the server.
 """
 
 from typing import Any
 
 from rag_acelera.content import OFFERS_KEY, KnowledgeBase
+from rag_acelera.links import sales_link
 
 # Page field -> key of the offer in fatos.yaml (the content schema stays in Portuguese).
 OFFER_FIELDS = {
@@ -15,7 +16,6 @@ OFFER_FIELDS = {
     "installments": "parcelamento",
     "access": "acesso",
     "ends_on": "termina_em",
-    "checkout_url": "checkout_url",
 }
 GUARANTEE_DAYS_KEY = "garantia_dias"
 
@@ -24,7 +24,11 @@ def page_data(kb: KnowledgeBase) -> dict[str, Any]:
     offer = kb.facts[OFFERS_KEY][kb.active_campaign]
     return {
         "campaign": kb.active_campaign,
-        "offer": {field: _json(offer.get(key)) for field, key in OFFER_FIELDS.items()},
+        "offer": {field: _json(offer.get(key)) for field, key in OFFER_FIELDS.items()}
+        | {
+            "sales_url_card": sales_link(offer, "card"),
+            "sales_url_header": sales_link(offer, "cabecalho"),
+        },
         "guarantee_days": kb.facts.get(GUARANTEE_DAYS_KEY),
         "lessons": [
             {

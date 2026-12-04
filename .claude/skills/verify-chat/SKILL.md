@@ -40,7 +40,7 @@ Stable selectors used by the script (keep them when changing the page):
 - question field: `get_by_label("Sua pergunta")`; send: `get_by_role("button", name="Enviar")`
 - suggestions: `get_by_role("button", name="É pra mim?")`, `"O que tem em cada módulo?"`, `"Quanto custa?"`
 - theme: `get_by_role("button", name="Alternar tema claro e escuro")`
-- checkout: `get_by_role("link", name="Garantir vaga")`
+- sales page button: `get_by_role("link", name="Garantir vaga")`
 - messages: `.msg-user`, `.msg-assistant`; while answering, `.msg-assistant.typing`
 - citations: `.citation` in the text, `.sources` table with `.source` rows; price card `.offer`; error `.error`
 
