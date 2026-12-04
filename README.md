@@ -1,15 +1,19 @@
 # RAG Acelera
 
-<p align="center"><img alt="Python" src="https://img.shields.io/badge/Python-3.13-3767A8?style=flat-square&labelColor=1B2632&logo=python&logoColor=white"> <img alt="Claude" src="https://img.shields.io/badge/LLM-Claude_Opus_5.5-D97757?style=flat-square&labelColor=1B2632&logo=anthropic&logoColor=white"> <img alt="pgvector" src="https://img.shields.io/badge/vectors-pgvector-336791?style=flat-square&labelColor=1B2632&logo=postgresql&logoColor=white"> <img alt="RAG" src="https://img.shields.io/badge/search-hybrid_(RRF)-5B5BD6?style=flat-square&labelColor=1B2632"> <img alt="pyright strict" src="https://img.shields.io/badge/pyright-strict-2F8A5B?style=flat-square&labelColor=1B2632"></p>
+<p align="center"><img alt="Python" src="https://img.shields.io/badge/Python-3.13-3767A8?style=flat-square&labelColor=1B2632&logo=python&logoColor=white"> <img alt="Claude" src="https://img.shields.io/badge/LLM-Claude_Sonnet_5.5-D97757?style=flat-square&labelColor=1B2632&logo=anthropic&logoColor=white"> <img alt="pgvector" src="https://img.shields.io/badge/vectors-pgvector-336791?style=flat-square&labelColor=1B2632&logo=postgresql&logoColor=white"> <img alt="RAG" src="https://img.shields.io/badge/search-hybrid_(RRF)-5B5BD6?style=flat-square&labelColor=1B2632"> <img alt="pyright strict" src="https://img.shields.io/badge/pyright-strict-2F8A5B?style=flat-square&labelColor=1B2632"></p>
 
 A ChatGPT-style chat that answers questions from people considering [Acelera Dev](https://aceleradev.com.br) and helps them decide whether the course is right for them. The chat talks to leads in Brazilian Portuguese.
+
+**Try it live: [chat.aceleradev.com.br](https://chat.aceleradev.com.br)** (in Portuguese; ask something like "Quanto custa?" or "Não sei programar, vale a pena?").
+
+<p align="center"><a href="https://chat.aceleradev.com.br"><img alt="RAG Acelera chat: Onde a sua carreira está travando hoje?" src="src/rag_acelera/static/og.jpg" width="720"></a></p>
 
 Under the hood it is **RAG** (Retrieval-Augmented Generation): each question retrieves the right passages from a vector database, and only those go to Claude. Quality and cost were **measured, not assumed**: the retrieval strategy was chosen with an eval, and RAG was compared side by side with the simplest alternative (putting the whole knowledge base in the prompt).
 
 | | |
 |---|---|
 | **Retrieval** | recall@5 of 96% and MRR of 0.88 on 24 lead questions |
-| **Cost per question** | US$ 0.011 with a warm cache; US$ 0.030 with a cold cache (2.5x less than the whole base in the prompt) |
+| **Cost per question** | about US$ 0.005 on Claude Sonnet 5.5 (the production model, chosen by a benchmark); the RAG vs. whole-base comparison below was measured on Opus 5.5 |
 | **First word on screen** | ~1.4 s, of which ~0.2 s is retrieval |
 | **Paid content** | never enters the index, by construction |
 
