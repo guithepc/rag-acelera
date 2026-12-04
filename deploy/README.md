@@ -19,23 +19,25 @@ The VPS is `x86_64`. The image is built on the server, so no cross-build is need
 
 ## Content: what goes to the VPS
 
-Only `base/`, `instrucoes/` and `eval/*.yaml`. **Never `privado/` or `original/`.** Use explicit includes, never a broad copy:
+Only `base/`, `instrucoes/` and `eval/*.yaml`. **Never `privado/` or `original/`.** Name the folders explicitly, never copy the whole content folder. The VPS has no `rsync`, so use `tar` over ssh. `COPYFILE_DISABLE=1` stops macOS from adding `._*` metadata files, which break ingestion:
 
 ```bash
-rsync -av --delete \
-  --include='/base/***' --include='/instrucoes/***' \
-  --include='/eval/' --include='/eval/*.yaml' \
-  --exclude='*' \
-  ~/acelera-conteudo/ root@187.124.48.2:/opt/rag-acelera-content/
+cd ~/acelera-conteudo
+COPYFILE_DISABLE=1 tar -cf - base instrucoes eval/*.yaml | tar -tf - | grep -c -E '^(privado|original)/'   # must print 0
+COPYFILE_DISABLE=1 tar -cf - base instrucoes eval/*.yaml \
+  | ssh root@187.124.48.2 'mkdir -p /opt/rag-acelera-content && tar -x -C /opt/rag-acelera-content'
 ```
 
-Check with `--dry-run` first. The compose file mounts only those three folders, read-only, so even a mistaken copy of `privado/` would not reach the container.
+`base/_canario-privado.md` goes too, on purpose: it is `visibilidade: privado`, so it is never indexed, and its phrase must never show up in an answer. The compose file mounts only those three folders, read-only, so even a mistaken copy of `privado/` would not reach the container.
 
 ## First deploy
 
+The repository is private, so the code goes from your machine with `git archive` (tracked files only, never `.env`). No deploy key needed:
+
 ```bash
+git archive --format=tar main | ssh root@187.124.48.2 'mkdir -p /opt/rag-acelera && tar -x -C /opt/rag-acelera'
 ssh root@187.124.48.2
-git clone <repo-url> /opt/rag-acelera && cd /opt/rag-acelera
+cd /opt/rag-acelera
 cp deploy/.env.example deploy/.env && chmod 600 deploy/.env    # fill in, see below
 docker compose -f deploy/docker-compose.prod.yml up -d --build --wait
 docker compose -f deploy/docker-compose.prod.yml exec app python -m rag_acelera.ingest
@@ -49,7 +51,7 @@ Then a live check: one question through the real hostname, and confirm the answe
 ## Content changed
 
 ```bash
-# from your machine: the rsync above, then
+# from your machine: the tar above, then
 ssh root@187.124.48.2 'cd /opt/rag-acelera && docker compose -f deploy/docker-compose.prod.yml exec app python -m rag_acelera.ingest && docker compose -f deploy/docker-compose.prod.yml restart app'
 ```
 
@@ -58,18 +60,20 @@ Ingestion only embeds what changed. The restart reloads `fatos.yaml` and the pro
 ## Update the code
 
 ```bash
-cd /opt/rag-acelera
-docker tag rag-acelera:latest rag-acelera:previous   # keep the running image for rollback
-git pull
-docker compose -f deploy/docker-compose.prod.yml up -d --build --wait
+# from your machine
+ssh root@187.124.48.2 'docker tag rag-acelera:latest rag-acelera:previous'   # keep the running image for rollback
+git archive --format=tar main | ssh root@187.124.48.2 'tar -x -C /opt/rag-acelera'
+ssh root@187.124.48.2 'cd /opt/rag-acelera && echo '"$(git rev-parse --short main)"' > REVISION && docker compose -f deploy/docker-compose.prod.yml up -d --build --wait'
 ```
+
+`REVISION` records which commit is running. A file deleted from the repo stays on the server until you remove it; `git archive` only adds and overwrites.
 
 ## Rollback
 
 ```bash
 docker tag rag-acelera:previous rag-acelera:latest
 docker compose -f deploy/docker-compose.prod.yml up -d --no-build --wait
-git checkout <previous-commit>    # so the next build matches what runs
+# then deploy the previous commit with git archive, so the next build matches what runs
 ```
 
 The database needs no backup: everything in it is rebuilt by ingestion.
