@@ -58,7 +58,7 @@ Everything goes to `logs/verify-chat/<YYYYMMDD-HHMMSS>/` (git-ignored):
 Proof standards:
 
 - Real user path: clicks and typing on the page, real model. No calling internal functions or test endpoints.
-- Streaming is proven by the text lengths seen during the answer (`lengths_seen`, `max_jump`), not just the final text. Sound is proven by counting `AudioBufferSourceNode.start` calls (`sounds_played`).
+- Streaming is proven by the text lengths seen during the answer (`lengths_seen`, `max_jump`), not just the final text.
 - A citation is proven by the table built from `/page` (lessons that exist in the content), not by the model's text.
 - Any `console.error` or page exception (`pageerror`) fails the journey.
 

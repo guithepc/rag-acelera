@@ -18,7 +18,7 @@ The lead opens the page, picks a suggestion or writes their own question and see
 Preconditions: server started by the script; fresh browser context.
 
 - **Home page.** Open `/`. Run `verify.py home`. The title "Onde a sua carreira está travando hoje?" is visible, `#campaign` shows the active campaign and `Garantir vaga` points to an `https://` URL.
-- **Smooth streaming with sound.** Click `É pra mim?`. Run `verify.py streaming`. The text grows word by word: `max_jump` ≤ 20 characters between 40 ms samples (before the word-by-word revealer it was 29, median 17), the final text is over 80 characters and `sounds_played` ≥ 2 (Enter sound plus typing keys, counted on `AudioBufferSourceNode.start`).
+- **Smooth streaming.** Click `É pra mim?`. Run `verify.py streaming`. The text grows word by word: `max_jump` ≤ 20 characters between 40 ms samples (before the word-by-word revealer it was 29, median 17) and the final text is over 80 characters.
 - **Server down.** Stop the server and send "Quanto custa?". Run `verify.py backend-down`. "Não consegui falar com o servidor agora…" appears, the question goes back to the field and `Enviar` is enabled.
 
 ## Gotchas

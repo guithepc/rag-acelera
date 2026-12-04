@@ -105,7 +105,7 @@ uv run --env-file .env python -m rag_acelera.ingest   # indexes the knowledge ba
 uv run --env-file .env uvicorn rag_acelera.main:app --reload
 ```
 
-Open **http://localhost:8000** to use the chat (sound lab at `/sounds.html`; `/?sound=thock` switches the keyboard sound). `curl localhost:8000/health` should answer `{"status":"ok"}`.
+Open **http://localhost:8000** to use the chat. `curl localhost:8000/health` should answer `{"status":"ok"}`.
 
 Talk to the chat (streamed answer, SSE events):
 
