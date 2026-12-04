@@ -24,14 +24,6 @@ JOURNEYS = ["home", "streaming", "citation", "offer", "mobile", "dark", "backend
 CONNECTION_ERROR = "Não consegui falar com o servidor agora."
 ANSWER_TIMEOUT_MS = 90_000
 MAX_SMOOTH_JUMP = 20
-COUNT_SOUNDS = """
-window.__sounds = 0;
-const originalStart = AudioBufferSourceNode.prototype.start;
-AudioBufferSourceNode.prototype.start = function (...args) {
-  window.__sounds += 1;
-  return originalStart.apply(this, args);
-};
-"""
 CAMPAIGN_LOADED = "document.getElementById('campaign').textContent.length > 0"
 
 type TextLengthsWhileStreaming = list[int]
@@ -134,15 +126,10 @@ def run(
         page.get_by_role("button", name="É pra mim?").click()
         lengths = wait_for_answer(page, 0)
         shot("answer")
-        sounds = page.evaluate("window.__sounds")
         jumps = [b - a for a, b in pairwise(lengths)]
         max_jump = max(jumps, default=0)
         return {
-            "ok": len(lengths) >= 4
-            and lengths[-1] > 80
-            and max_jump <= MAX_SMOOTH_JUMP
-            and sounds >= 2,
-            "sounds_played": sounds,
+            "ok": len(lengths) >= 4 and lengths[-1] > 80 and max_jump <= MAX_SMOOTH_JUMP,
             "lengths_seen": len(lengths),
             "final_length": lengths[-1],
             "max_jump": max_jump,
@@ -257,7 +244,6 @@ def main() -> None:
                 context = browser.new_context(
                     viewport={"width": 1440, "height": 900}, color_scheme="light"
                 )
-                context.add_init_script(COUNT_SOUNDS)
                 page = context.new_page()
                 console_errors: list[str] = []
                 page.on(

@@ -173,8 +173,6 @@ a { color: var(--link); }
 }
 
 .icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.icon-btn .sound-off, .icon-btn[aria-pressed="false"] .sound-on { display: none; }
-.icon-btn[aria-pressed="false"] .sound-off { display: inline; }
 
 .stage {
   position: relative;

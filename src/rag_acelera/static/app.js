@@ -1,11 +1,8 @@
-import { playSend, playTyping, soundEnabled, toggleSound, usePreset } from "./sound.js";
-
 // Everything the lead reads stays in Portuguese; identifiers and comments are English.
 const MAX_MESSAGES = 30;
 const LETTERS_PER_SECOND = 48;
 const CATCH_UP_WINDOW_S = 6;
 const WORD_FADE_MS = 520;
-const MIN_TYPING_SOUND_GAP_MS = 95;
 const LONE_MARKER = /^(?:[-*•]|\d+[.)]|#{1,6})$/;
 const CONNECTION_ERROR = "Não consegui falar com o servidor agora. Confere sua conexão e tenta de novo.";
 // Lesson citations as the model writes them: "Módulo 06, Aula 02".
@@ -20,7 +17,6 @@ const el = {
   campaign: document.getElementById("campaign"),
   checkout: document.getElementById("checkout"),
   theme: document.getElementById("toggle-theme"),
-  sound: document.getElementById("toggle-sound"),
 };
 
 const chatHistory = [];
@@ -32,8 +28,6 @@ const initialPlaceholder = el.question.placeholder;
 
 adjustPlaceholder();
 mobile.addEventListener("change", adjustPlaceholder);
-usePreset(new URLSearchParams(location.search).get("sound"));
-el.sound.setAttribute("aria-pressed", String(soundEnabled()));
 
 loadPage();
 
@@ -94,10 +88,6 @@ el.theme.addEventListener("click", () => {
   } catch {}
 });
 
-el.sound.addEventListener("click", () => {
-  el.sound.setAttribute("aria-pressed", String(toggleSound()));
-});
-
 function adjustPlaceholder() {
   if (chatHistory.length) return;
   el.question.placeholder = mobile.matches ? "Conta onde você está travando" : initialPlaceholder;
@@ -117,7 +107,6 @@ async function send(text) {
   el.question.value = "";
   adjustHeight();
   setBusy(true);
-  playSend();
 
   addUserMessage(question);
   chatHistory.push({ role: "user", content: question });
@@ -236,13 +225,12 @@ function addAssistantMessage() {
 }
 
 // Reveals the streamed text word by word at a steady pace (faster when it falls behind),
-// fading each word in and playing a soft key sound.
+// fading each word in.
 function createRevealer(target) {
   let goal = "";
   let shown = 0;
   let budget = 0;
   let previous = 0;
-  let lastSound = 0;
   let ended = false;
   let frame = 0;
   let onDone = null;
@@ -269,10 +257,6 @@ function createRevealer(target) {
     if (upTo > shown) {
       shown = upTo;
       draw(now);
-      if (now - lastSound > MIN_TYPING_SOUND_GAP_MS + Math.random() * 70) {
-        playTyping();
-        lastSound = now;
-      }
       scrollToEnd(false);
     } else if (waitingForText) {
       budget = Math.min(budget, 14);

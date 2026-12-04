@@ -206,7 +206,7 @@ Three layers:
 |---|---|
 | `src/rag_acelera/main.py` | API: `/health`, `/page` and `/chat` (SSE), input validation, builds the agent in the chosen mode; serves the chat page at `/` |
 | `src/rag_acelera/page.py` | page data: the active offer and the list of lessons (without their text) |
-| `src/rag_acelera/static/` | the chat page: HTML, CSS and JS with no build step, light and dark themes, synthesized key sounds |
+| `src/rag_acelera/static/` | the chat page: HTML, CSS and JS with no build step, light and dark themes |
 | `src/rag_acelera/agent.py` | retrieval (in RAG mode), streaming Claude call, cache, fallback, cost |
 | `src/rag_acelera/content.py` | loads and filters the content (visibility, campaign) |
 | `src/rag_acelera/chunking.py` | chunking by section |
