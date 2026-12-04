@@ -4,7 +4,7 @@ The lead opens the page, picks a suggestion or writes their own question and see
 
 ## Sub-features
 
-- `home`: title, active campaign and checkout button from `/page`.
+- `home`: title, active campaign and sales page button from `/page`.
 - `streaming`: the answer appears in pieces while the model writes.
 - `backend-down`: a network failure becomes a friendly message without locking the page.
 

@@ -164,7 +164,7 @@ The page does not trust the model's text to show lessons and price:
 - **Citations:** the page finds "Módulo 06, Aula 02" in the answer and looks up title and duration in `/page`, which comes from the content. A cited lesson that does not exist stays out of the table.
 - **Price:** when the answer talks about price, the offer card is built from the values in `/page` (from `fatos.yaml`), not from what the model wrote.
 
-`/page` returns the active offer (`name`, `price`, `installments`, `access`, `ends_on`, `checkout_url`), `guarantee_days` and the list of public lessons (`module`, `lesson`, `title`, `duration`), never their text.
+`/page` returns the active offer (`name`, `price`, `installments`, `access`, `ends_on`, plus `sales_url_card` and `sales_url_header`: the sales page with UTMs, never the checkout), `guarantee_days` and the list of public lessons (`module`, `lesson`, `title`, `duration`), never their text.
 
 ## Campaigns
 
