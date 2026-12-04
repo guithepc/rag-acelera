@@ -11,8 +11,8 @@ Production runs on the VPS behind its Traefik: one `app` container (FastAPI on u
 
 ## Prerequisites
 
-- The VPS (`root@187.124.48.2`) with Docker, Compose and the `traefik-proxy` stack running (network `traefik_proxy`, entrypoint `websecure`, certresolver `letsencrypt`, middlewares `waf@file`, `ratelimit@file` and `secheaders@file`; `POST /chat` skips the WAF because the Coraza plugin buffers the SSE stream).
-- A DNS A record for the chat hostname pointing to the VPS, DNS only (like `hub.aceleradev.com.br`). With the Cloudflare proxy on, the app would see Cloudflare's IP instead of the lead's, which breaks per-IP rate limiting (PCT-103).
+- The VPS, reachable as `$DEPLOY_HOST` (for example `export DEPLOY_HOST=root@<vps-ip>` in your shell), with Docker, Compose and the `traefik-proxy` stack running (network `traefik_proxy`, entrypoint `websecure`, certresolver `letsencrypt`, middlewares `waf@file`, `ratelimit@file` and `secheaders@file`; `POST /chat` skips the WAF because the Coraza plugin buffers the SSE stream).
+- A DNS A record for the chat hostname pointing to the VPS, DNS only. With the Cloudflare proxy on, the app would see Cloudflare's IP instead of the lead's, which breaks per-IP rate limiting (PCT-103).
 - Folders on the server. Suggested: the repository in `/opt/rag-acelera`, the content in `/opt/rag-acelera-content` (outside the git checkout).
 
 The VPS is `x86_64`. The image is built on the server, so no cross-build is needed.
@@ -25,7 +25,7 @@ Only `base/`, `instrucoes/` and `eval/*.yaml`. **Never `privado/` or `original/`
 cd ~/acelera-conteudo
 COPYFILE_DISABLE=1 tar -cf - base instrucoes eval/*.yaml | tar -tf - | grep -c -E '^(privado|original)/'   # must print 0
 COPYFILE_DISABLE=1 tar -cf - base instrucoes eval/*.yaml \
-  | ssh root@187.124.48.2 'mkdir -p /opt/rag-acelera-content && tar -x -C /opt/rag-acelera-content'
+  | ssh "$DEPLOY_HOST" 'mkdir -p /opt/rag-acelera-content && tar -x -C /opt/rag-acelera-content'
 ```
 
 `base/_canario-privado.md` goes too, on purpose: it is `visibilidade: privado`, so it is never indexed, and its phrase must never show up in an answer. The compose file mounts only those three folders, read-only, so even a mistaken copy of `privado/` would not reach the container.
@@ -35,8 +35,8 @@ COPYFILE_DISABLE=1 tar -cf - base instrucoes eval/*.yaml \
 The repository is private, so the code goes from your machine with `git archive` (tracked files only, never `.env`). No deploy key needed:
 
 ```bash
-git archive --format=tar main | ssh root@187.124.48.2 'mkdir -p /opt/rag-acelera && tar -x -C /opt/rag-acelera'
-ssh root@187.124.48.2
+git archive --format=tar main | ssh "$DEPLOY_HOST" 'mkdir -p /opt/rag-acelera && tar -x -C /opt/rag-acelera'
+ssh "$DEPLOY_HOST"
 cd /opt/rag-acelera
 cp deploy/.env.example deploy/.env && chmod 600 deploy/.env    # fill in, see below
 docker compose -f deploy/docker-compose.prod.yml up -d --build --wait
@@ -52,7 +52,7 @@ Then a live check: one question through the real hostname, and confirm the answe
 
 ```bash
 # from your machine: the tar above, then
-ssh root@187.124.48.2 'cd /opt/rag-acelera && docker compose -f deploy/docker-compose.prod.yml exec app python -m rag_acelera.ingest && docker compose -f deploy/docker-compose.prod.yml restart app'
+ssh "$DEPLOY_HOST" 'cd /opt/rag-acelera && docker compose -f deploy/docker-compose.prod.yml exec app python -m rag_acelera.ingest && docker compose -f deploy/docker-compose.prod.yml restart app'
 ```
 
 Ingestion only embeds what changed. The restart reloads `fatos.yaml` and the prompt, which the app reads once.
@@ -61,9 +61,9 @@ Ingestion only embeds what changed. The restart reloads `fatos.yaml` and the pro
 
 ```bash
 # from your machine
-ssh root@187.124.48.2 'docker tag rag-acelera:latest rag-acelera:previous'   # keep the running image for rollback
-git archive --format=tar main | ssh root@187.124.48.2 'tar -x -C /opt/rag-acelera'
-ssh root@187.124.48.2 'cd /opt/rag-acelera && echo '"$(git rev-parse --short main)"' > REVISION && docker compose -f deploy/docker-compose.prod.yml up -d --build --wait'
+ssh "$DEPLOY_HOST" 'docker tag rag-acelera:latest rag-acelera:previous'   # keep the running image for rollback
+git archive --format=tar main | ssh "$DEPLOY_HOST" 'tar -x -C /opt/rag-acelera'
+ssh "$DEPLOY_HOST" 'cd /opt/rag-acelera && echo '"$(git rev-parse --short main)"' > REVISION && docker compose -f deploy/docker-compose.prod.yml up -d --build --wait'
 ```
 
 `REVISION` records which commit is running. A file deleted from the repo stays on the server until you remove it; `git archive` only adds and overwrites.

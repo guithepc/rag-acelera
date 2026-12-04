@@ -10,7 +10,7 @@
 # shellcheck disable=SC2016,SC2029  # the $vars in the remote script are meant for the server
 set -euo pipefail
 
-HOST="${DEPLOY_HOST:-root@187.124.48.2}"
+HOST="${DEPLOY_HOST:?set DEPLOY_HOST, e.g. export DEPLOY_HOST=root@<vps-ip>}"
 REMOTE_DIR="${REMOTE_DIR:-/opt/rag-acelera}"
 FILE="${1:-$(git rev-parse --show-toplevel)/.env.admin}"
 
