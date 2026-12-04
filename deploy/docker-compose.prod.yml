@@ -16,6 +16,8 @@ services:
       USAGE_LOG_FILE: /app/logs/usage.jsonl
       # Always behind Traefik here: the visitor IP for the rate limit is the entry Traefik appends.
       TRUST_PROXY: "true"
+      # Approximate city of a visit. A missing file only means visits without a city.
+      GEOIP_DB: /geo/dbip-city-lite.mmdb
     volumes:
       # Only the folders the chat may read. privado/ and original/ never enter the container,
       # even if they are copied to the server by mistake.
@@ -24,6 +26,7 @@ services:
       - ${CONTENT_PATH}/eval:/content/eval:ro
       # usage.jsonl must survive restarts and rebuilds (the daily spend cap reads it).
       - logs:/app/logs
+      - ${GEOIP_PATH:-/opt/rag-acelera-geo}:/geo:ro
     depends_on:
       db:
         condition: service_healthy

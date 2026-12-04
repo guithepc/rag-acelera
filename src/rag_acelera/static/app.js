@@ -19,6 +19,13 @@ const el = {
   theme: document.getElementById("toggle-theme"),
 };
 
+// Anonymous usage analytics (see analytics.py): random IDs, no personal data.
+const SALES_PLACEMENTS = ["resposta", "card", "cabecalho"];
+const tracking = {
+  visitor: storedId(() => localStorage, "acelera_visitor"),
+  session: storedId(() => sessionStorage, "acelera_session"),
+};
+
 const chatHistory = [];
 let page = { offer: {}, lessons: [], guarantee_days: null };
 let lessons = new Map();
@@ -30,6 +37,7 @@ adjustPlaceholder();
 mobile.addEventListener("change", adjustPlaceholder);
 
 loadPage();
+trackVisit();
 
 // Offer and lesson list come from /page (fatos.yaml and the content), never from the model.
 async function loadPage() {
@@ -57,6 +65,65 @@ function campaignLabel(offer) {
 function lessonKey(module, lesson) {
   return `${Number(module)}-${Number(lesson)}`;
 }
+
+// Without storage (private mode, blocked site data) the IDs live only in this page load.
+function storedId(storage, key) {
+  try {
+    const saved = storage().getItem(key);
+    if (saved) return saved;
+    const id = newId();
+    storage().setItem(key, id);
+    return id;
+  } catch {
+    return newId();
+  }
+}
+
+function newId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function track(kind, fields = {}) {
+  const payload = { ...tracking, kind };
+  for (const [key, value] of Object.entries(fields)) if (value) payload[key] = value;
+  const body = JSON.stringify(payload);
+  try {
+    if (navigator.sendBeacon?.("/events", new Blob([body], { type: "application/json" }))) return;
+  } catch {}
+  fetch("/events", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+}
+
+function trackVisit() {
+  const params = new URLSearchParams(location.search);
+  const utm = Object.fromEntries(
+    ["utm_source", "utm_medium", "utm_campaign", "utm_content"].map((key) => [key, params.get(key)?.slice(0, 200)]),
+  );
+  track("visit", { ...utm, referrer: document.referrer.slice(0, 2000) });
+}
+
+// Clicks on links that leave the page: the sales page links carry utm_content (links.py).
+function trackClick(event) {
+  const link = event.target.closest?.("a[href]");
+  if (!link) return;
+  let url;
+  try {
+    url = new URL(link.href, location.href);
+  } catch {
+    return;
+  }
+  if (url.origin === location.origin) return;
+  const placement = url.searchParams.get("utm_content");
+  track("click", {
+    placement: SALES_PLACEMENTS.includes(placement) ? placement : "outro",
+    url: `${url.origin}${url.pathname}`,
+  });
+}
+
+document.addEventListener("click", trackClick, { capture: true });
+document.addEventListener("auxclick", (event) => {
+  if (event.button === 1) trackClick(event);
+}, { capture: true });
 
 el.form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -154,7 +221,7 @@ async function* chatEvents(messages) {
   const response = await fetch("/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, ...tracking }),
   });
   if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
 

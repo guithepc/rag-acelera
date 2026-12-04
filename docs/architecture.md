@@ -92,6 +92,18 @@ sequenceDiagram
 
 **Usage log** (`USAGE_LOG_FILE`, default `logs/usage.jsonl`), one JSON line per question: `at`, `question`, `answer_length`, `model`, `input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `output_tokens`, `cost_usd`, `latency_s`, `first_token_s`, `stop_reason`, `mode` (`rag` or `full_context`), `retrieval_s`, `embedding_tokens`, `retrieval_cost_usd`, `chunks` (keys of the chunks sent).
 
+**Usage events** (table `events`, see `analytics.py` and the README section Usage panel), one row per event: `at`, `visitor`, `session` (random IDs from the browser), `kind` and `data` (jsonb):
+
+| `kind` | Sent by | `data` |
+|---|---|---|
+| `visit` | the page, on load | `source`, `referrer` (host), `device`, `city`, `region`, `country`, `utm_*` |
+| `click` | the page, on a link that leaves it | `placement` (`resposta`, `card`, `cabecalho`, `outro`), `host` |
+| `question` | `/chat` | `text` (up to 500 characters), `n` (user messages so far) |
+| `answer` | `/chat` | `answer_length`, `model`, `cost_usd` (model + embeddings), tokens, latency, `stop_reason` |
+| `limited`, `error` | `/chat` | which limit, or where it failed |
+
+No IP column and no answer text. `/admin/data` groups the events by session (a session belongs to the period it started in, days in Brasília time) and leaves bot sessions out.
+
 ## Hybrid search, measured
 
 Two ways to find a chunk, in the same table:
@@ -198,13 +210,16 @@ Three layers:
 | `RAG_TEXT_WEIGHT` | `0.1` | weight of full-text in the fusion |
 | `DATABASE_URL` | `postgresql://acelera:acelera@localhost:5433/acelera` | Postgres |
 | `USAGE_LOG_FILE` | `logs/usage.jsonl` | usage log |
+| `ADMIN_USER`, `ADMIN_PASSWORD` | unset | login of `/admin`; without both the panel is off (404) |
+| `ADMIN_SESSION_SECRET` | random per process | key that signs the `/admin` session cookie; set it so a restart keeps you logged in |
+| `GEOIP_DB` | unset | DB-IP Lite city `.mmdb` file for the approximate city of a visit |
 | `REQUIRE_DB` | unset | `1` makes the index tests fail instead of skipping without Postgres (CI) |
 
 ## Files
 
 | File | Role |
 |---|---|
-| `src/rag_acelera/main.py` | API: `/health`, `/page` and `/chat` (SSE), input validation, builds the agent in the chosen mode; serves the chat page at `/` |
+| `src/rag_acelera/main.py` | API: `/health`, `/page`, `/chat` (SSE), `/events` and `/admin`, input validation, builds the agent in the chosen mode; serves the chat page at `/` |
 | `src/rag_acelera/page.py` | page data: the active offer and the list of lessons (without their text) |
 | `src/rag_acelera/static/` | the chat page: HTML, CSS and JS with no build step, light and dark themes |
 | `src/rag_acelera/agent.py` | retrieval (in RAG mode), streaming Claude call, cache, fallback, cost |
@@ -217,4 +232,7 @@ Three layers:
 | `src/rag_acelera/eval_retrieval.py` | retrieval eval: recall@k and MRR per strategy |
 | `src/rag_acelera/prompt.py` | builds the prompt (fixed part and chunks block) |
 | `src/rag_acelera/usage_log.py` | logs tokens, cost, latency and chunks used for each question |
+| `src/rag_acelera/analytics.py` | usage events (schema, insert) and the `/admin` numbers: funnel, per day, source, city, device, sessions |
+| `src/rag_acelera/geo.py` | approximate city of an IP from a local DB-IP Lite file |
+| `src/rag_acelera/admin.html`, `static/admin.js`, `static/admin.css` | the `/admin` panel (the HTML only behind the password) |
 | `src/rag_acelera/config.py` | reads the environment variables |

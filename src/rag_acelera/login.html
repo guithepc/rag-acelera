@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Entrar · painel do chat</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/login.css">
+  <script>
+    try {
+      const theme = localStorage.getItem("theme");
+      if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>
+</head>
+<!-- Served by GET /admin/login. The form posts JSON to /admin/login, which sets the session cookie. -->
+<body class="login">
+  <header class="topbar">
+    <div class="brand">
+      <a href="/" class="logo" aria-label="Acelera Dev"></a>
+      <span class="badge">painel</span>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" id="toggle-theme" type="button" aria-label="Alternar tema claro e escuro">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6.4 6.4 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="welcome">
+      <p class="eyebrow">Painel do chat</p>
+      <h1>Quem está conversando com o assistente?</h1>
+      <p class="subtitle">Sessões, perguntas, cliques e custo. Entre para ver.</p>
+    </section>
+
+    <div class="composer">
+      <form class="login-form" id="login-form" novalidate>
+        <label class="field">
+          <span>Usuário</span>
+          <input id="user" name="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" required autofocus>
+        </label>
+        <label class="field">
+          <span>Senha</span>
+          <input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required>
+        </label>
+        <p class="login-error" id="login-error" role="alert" hidden></p>
+        <button class="btn login-submit" id="submit" type="submit">Entrar</button>
+      </form>
+      <p class="disclaimer">Acesso restrito. A sessão dura 7 dias neste navegador.</p>
+    </div>
+  </main>
+
+  <script src="/login.js"></script>
+</body>
+</html>

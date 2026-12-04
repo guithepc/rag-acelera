@@ -28,6 +28,10 @@ class Config:
     rate_limit_per_day: int
     daily_spend_limit_usd: float
     trust_proxy: bool
+    admin_user: str
+    admin_password: str
+    admin_session_secret: str
+    geoip_db: Path | None
 
 
 def load_config() -> Config:
@@ -61,4 +65,8 @@ def load_config() -> Config:
         rate_limit_per_day=int(os.environ.get("RATE_LIMIT_PER_DAY", "50")),
         daily_spend_limit_usd=float(os.environ.get("DAILY_SPEND_LIMIT_USD", "5")),
         trust_proxy=os.environ.get("TRUST_PROXY", "false").lower() in ("1", "true", "yes"),
+        admin_user=os.environ.get("ADMIN_USER", ""),
+        admin_password=os.environ.get("ADMIN_PASSWORD", ""),
+        admin_session_secret=os.environ.get("ADMIN_SESSION_SECRET", ""),
+        geoip_db=Path(geoip).expanduser() if (geoip := os.environ.get("GEOIP_DB")) else None,
     )

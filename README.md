@@ -156,6 +156,23 @@ A limited request is not an error: it answers HTTP 200 with one `text` event (a 
 
 The counters live in memory, so run one worker. Behind Traefik set `TRUST_PROXY=true`: the visitor is then the right-most `X-Forwarded-For` entry, the one Traefik appends (entries to its left come from the client). Without a proxy, keep it `false` and the socket address is used.
 
+## Usage panel
+
+`/admin` shows who uses the chat and how far they go: visitors, sessions, questions, clicks on the sales page links, AI cost, and the funnel per session (opened the chat → asked → engaged, 3+ questions → clicked the sales page). Also per day, per source (`utm_source` or referrer), per city, per device, the most frequent questions and the recent sessions with their questions. The sale itself shows up in Kiwify, attributed by the `utm_source=Chatbot` on the links.
+
+- Set `ADMIN_USER` and `ADMIN_PASSWORD` to turn it on. `/admin` sends you to a login page (`/admin/login`), which sets a signed session cookie (HttpOnly, SameSite=Strict, Secure over HTTPS) for 7 days. 5 attempts per minute and 30 per day per IP. Without both variables, `/admin` answers 404. `ADMIN_SESSION_SECRET` signs the cookie; without it a restart logs you out.
+- The page sends a `visit` and each outgoing `click` to `POST /events`, and `/chat` records `question`, `answer`, `limited` and `error`. Everything goes to the `events` table in Postgres. If the database is down, the chat keeps working and the events are lost.
+- Anonymous: the visitor ID (localStorage) and the session ID (sessionStorage, one per tab) are random. The IP feeds only the approximate city lookup and is never stored. Questions are kept (up to 500 characters), answers are not.
+- City: from a local [DB-IP Lite](https://db-ip.com/db/download/ip-to-city-lite) file (CC BY 4.0) at `GEOIP_DB`. No file, no city. The IP never goes to a third party.
+- Bot sessions (by user agent, including headless Chrome) are left out of every number and only counted.
+
+```bash
+mkdir -p ~/acelera-geo && curl -s https://download.db-ip.com/free/dbip-city-lite-$(date +%Y-%m).mmdb.gz \
+  | gunzip > ~/acelera-geo/dbip-city-lite.mmdb
+ADMIN_USER=dev ADMIN_PASSWORD=dev GEOIP_DB=~/acelera-geo/dbip-city-lite.mmdb uv run --env-file .env uvicorn rag_acelera.main:app --reload
+# http://localhost:8000/admin
+```
+
 ## Deploy
 
 Production runs in Docker behind Traefik on a VPS: a multi-stage image built with uv (non-root, no course content inside) and a compose file with the app and Postgres. Steps, content sync, rollback and spend limits: [deploy/README.md](deploy/README.md).

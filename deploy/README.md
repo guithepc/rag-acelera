@@ -44,7 +44,7 @@ docker compose -f deploy/docker-compose.prod.yml exec app python -m rag_acelera.
 curl -s https://<CHAT_HOST>/health      # {"status":"ok"}
 ```
 
-`deploy/.env` holds: `CHAT_HOST`, `CONTENT_PATH`, `POSTGRES_PASSWORD` (hex, `openssl rand -hex 24`), `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and optionally `CHAT_PROVIDER`, `CHAT_MODEL`, `CHAT_EFFORT`, `RAG_MODE`, `EMBEDDING_MODEL`, `RAG_TOP_K`, `RAG_TEXT_WEIGHT`, `GROQ_API_KEY`. The limits go in the same file too: `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` and `DAILY_SPEND_LIMIT_USD` (see the root README, section Limits). `DATABASE_URL`, `CONTENT_DIR`, `USAGE_LOG_FILE` and `TRUST_PROXY=true` are fixed by the compose file.
+`deploy/.env` holds: `CHAT_HOST`, `CONTENT_PATH`, `POSTGRES_PASSWORD` (hex, `openssl rand -hex 24`), `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and optionally `CHAT_PROVIDER`, `CHAT_MODEL`, `CHAT_EFFORT`, `RAG_MODE`, `EMBEDDING_MODEL`, `RAG_TOP_K`, `RAG_TEXT_WEIGHT`, `GROQ_API_KEY`. The limits go in the same file too: `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` and `DAILY_SPEND_LIMIT_USD` (see the root README, section Limits). The usage panel takes `ADMIN_USER` and `ADMIN_PASSWORD` (without both `/admin` is off), `ADMIN_SESSION_SECRET` (`openssl rand -hex 32`) and `GEOIP_PATH` (see below). `DATABASE_URL`, `CONTENT_DIR`, `USAGE_LOG_FILE`, `TRUST_PROXY=true` and `GEOIP_DB` are fixed by the compose file.
 
 Then a live check: one question through the real hostname, and confirm the answer streams word by word (Traefik and its middlewares must not buffer SSE).
 
@@ -76,7 +76,11 @@ docker compose -f deploy/docker-compose.prod.yml up -d --no-build --wait
 # then deploy the previous commit with git archive, so the next build matches what runs
 ```
 
-The database needs no backup: everything in it is rebuilt by ingestion.
+The `chunks` table is rebuilt by ingestion. The `events` table (usage panel, PCT-109) is not: it is the only data worth a backup.
+
+```bash
+docker compose -f deploy/docker-compose.prod.yml exec -T db pg_dump -U acelera -t events acelera | gzip > events-$(date +%F).sql.gz
+```
 
 ## Logs
 
@@ -87,6 +91,35 @@ docker compose -f deploy/docker-compose.prod.yml cp app:/app/logs/usage.jsonl ./
 ```
 
 `usage.jsonl` lives in the `logs` volume and survives restarts and rebuilds. Container logs rotate at 10 MB x 5.
+
+## Usage panel
+
+`https://CHAT_HOST/admin`, with `ADMIN_USER` and `ADMIN_PASSWORD` from `deploy/.env`. The `events` table is created by the app on the first event.
+
+To set or change the login without the values passing through a terminal or a chat, fill `.env.admin` at the repository root (git-ignored) and run from your machine:
+
+```bash
+deploy/push-admin-login.sh
+```
+
+It sends the file over SSH, replaces `ADMIN_USER` and `ADMIN_PASSWORD` in the server's `deploy/.env`, creates `ADMIN_SESSION_SECRET` if missing, deletes the copy and restarts the app. It never prints the values.
+
+The city of each visit comes from DB-IP Lite, a free file updated monthly. On the server, once and then whenever you want fresher data:
+
+```bash
+mkdir -p /opt/rag-acelera-geo
+curl -s https://download.db-ip.com/free/dbip-city-lite-$(date +%Y-%m).mmdb.gz \
+  | gunzip > /opt/rag-acelera-geo/dbip-city-lite.mmdb.new \
+  && mv /opt/rag-acelera-geo/dbip-city-lite.mmdb.new /opt/rag-acelera-geo/dbip-city-lite.mmdb
+docker compose -f deploy/docker-compose.prod.yml restart app
+```
+
+Without the file the panel works and the city column says `desconhecida`. The raw events, if you want to query them:
+
+```bash
+docker compose -f deploy/docker-compose.prod.yml exec db psql -U acelera -c \
+  "SELECT at, kind, data FROM events ORDER BY id DESC LIMIT 20"
+```
 
 ## Spend limits
 

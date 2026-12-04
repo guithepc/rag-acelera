@@ -7,6 +7,9 @@ services:
   app:
     ports:
       - "127.0.0.1:${PRODTEST_PORT:-8014}:8000"
+    environment:
+      ADMIN_USER: prodtest
+      ADMIN_PASSWORD: prodtest
 
 networks:
   # A plain local network instead of the VPS's external Traefik network.
