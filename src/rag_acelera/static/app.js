@@ -378,8 +378,9 @@ function offerCard(markdown) {
   const { offer, guarantee_days: guarantee } = page;
   if (!offer.sales_url_card || offer.price == null) return null;
   const salesHost = new URL(offer.sales_url_card).host;
-  const mentionsPrice = /R\$\s?\d/.test(markdown) || markdown.includes(salesHost);
-  if (!mentionsPrice) return null;
+  const aboutBuying =
+    /R\$\s?\d/.test(markdown) || /garantir minha vaga/i.test(markdown) || markdown.includes(salesHost);
+  if (!aboutBuying) return null;
 
   const price = new Intl.NumberFormat("pt-BR", {
     style: "currency",
@@ -457,12 +458,16 @@ function render(markdown) {
 function inline(text) {
   const saved = [];
   const save = (html) => `\u0000${saved.push(html) - 1}\u0000`;
-  const link = (label, url) =>
-    save(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`);
+  const link = (label, url) => {
+    const target = friendlyLink(url);
+    return save(
+      `<a href="${escapeHtml(target.url)}" target="_blank" rel="noopener">${escapeHtml(target.label ?? label)}</a>`,
+    );
+  };
 
   let s = text
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => link(label, url))
-    .replace(/https?:\/\/[^\s<>()]+[^\s<>().,;:!?]/g, (url) => link(url.replace(/^https?:\/\//, ""), url));
+    .replace(/https?:\/\/[^\s<>()]+[^\s<>().,;:!?]/g, (url) => link(url.replace(/^https?:\/\//, "").split("?")[0], url));
 
   s = escapeHtml(s)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
@@ -470,4 +475,16 @@ function inline(text) {
     .replace(CITATION, (match) => `<span class="citation">${match}</span>`);
 
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => saved[Number(i)]);
+}
+
+// Short labels instead of raw URLs. A sales page link (the model is told not to write one)
+// becomes a short label pointing at the link with the card's UTMs.
+function friendlyLink(url) {
+  try {
+    const host = new URL(url).host;
+    if (host === "wa.me") return { url, label: "WhatsApp" };
+    const sales = page.offer.sales_url_card;
+    if (sales && host === new URL(sales).host) return { url: sales, label: "página da oferta" };
+  } catch {}
+  return { url, label: null };
 }

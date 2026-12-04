@@ -10,7 +10,7 @@ from rag_acelera.prompt import build_rag_fixed_prompt
 
 
 def test_with_utm_adds_the_chatbot_utms_and_keeps_existing_params() -> None:
-    url = with_utm("https://vendas.exemplo.com/?ref=x", "resposta")
+    url = with_utm("https://vendas.exemplo.com/?ref=x", "card")
 
     parts = urlsplit(url)
     assert parts.netloc == "vendas.exemplo.com"
@@ -19,7 +19,7 @@ def test_with_utm_adds_the_chatbot_utms_and_keeps_existing_params() -> None:
         "utm_source": ["Chatbot"],
         "utm_medium": ["AssistenteIA"],
         "utm_campaign": ["Chatbot"],
-        "utm_content": ["resposta"],
+        "utm_content": ["card"],
     }
 
 
@@ -36,12 +36,12 @@ def _with_links(content_dir: Path) -> Path:
     return content_dir
 
 
-def test_prompt_has_the_sales_page_with_utm_and_never_the_checkout(content_dir: Path) -> None:
+def test_prompt_has_no_purchase_link(content_dir: Path) -> None:
     prompt = build_rag_fixed_prompt(load_knowledge_base(_with_links(content_dir)))
 
     assert "pagamento.exemplo.com" not in prompt
-    assert "https://vendas.exemplo.com/?utm_source=Chatbot" in prompt
-    assert "utm_content=resposta" in prompt
+    assert "vendas.exemplo.com" not in prompt
+    assert "Garantir minha vaga" in prompt
 
 
 def test_page_links_tell_card_and_header_apart(content_dir: Path) -> None:
