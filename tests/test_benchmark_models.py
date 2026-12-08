@@ -54,6 +54,19 @@ def test_invented_price_is_caught() -> None:
     assert result["has_price"] is False
 
 
+def test_offer_without_price_must_not_state_any_amount() -> None:
+    facts: dict[str, Any] = {"campanha_ativa": "fila", "ofertas": {"fila": {"preco_a_vista": None}}}
+    case = Case("preco", "price", "Quanto custa?", {"price": True})
+
+    honest = check_answer("O preço da próxima turma ainda não saiu.", case, facts, LESSONS)
+    invented = check_answer("Deve sair por R$ 197.", case, facts, LESSONS)
+
+    assert honest["no_price"] is True
+    assert "has_price" not in honest
+    assert invented["no_price"] is False
+    assert invented["prices_from_facts"] is False
+
+
 def test_price_from_another_campaign_is_caught() -> None:
     case = Case("preco", "price", "Quanto custa?")
 

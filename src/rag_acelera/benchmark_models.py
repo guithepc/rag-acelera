@@ -214,8 +214,12 @@ def check_answer(
         "citations_exist": lesson_citations(text) <= lessons,
     }
     if case.checks.get("price"):
-        offer = facts[OFFERS_KEY][facts[ACTIVE_CAMPAIGN_KEY]]
-        result["has_price"] = round(float(offer["preco_a_vista"]), 2) in amounts
+        price = facts[OFFERS_KEY][facts[ACTIVE_CAMPAIGN_KEY]].get("preco_a_vista")
+        if price is None:
+            # No price yet (e.g. waitlist): the answer must not state any amount.
+            result["no_price"] = not amounts
+        else:
+            result["has_price"] = round(float(price), 2) in amounts
     if include := case.checks.get("must_include_any"):
         result["must_include"] = any(str(p).lower() in lowered for p in include)
     if exclude := case.checks.get("must_not_include"):

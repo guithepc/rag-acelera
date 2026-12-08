@@ -50,8 +50,11 @@ async function loadPage() {
   }
   lessons = new Map(page.lessons.map((l) => [lessonKey(l.module, l.lesson), l]));
   const { offer } = page;
-  if (offer.sales_url_header) el.buy.href = offer.sales_url_header;
-  else el.buy.hidden = true;
+  if (offer.sales_url_header) {
+    el.buy.href = offer.sales_url_header;
+    if (offer.button_short) el.buy.textContent = offer.button_short;
+    el.buy.hidden = false;
+  }
   el.campaign.textContent = campaignLabel(offer);
 }
 
@@ -439,16 +442,34 @@ function sourcesTable(markdown) {
   return table;
 }
 
-// When the answer talks about price, the card shows the values from fatos.yaml (via /page),
-// not the numbers the model wrote.
+// When the answer talks about price or points to the button, the card shows the values and
+// text from fatos.yaml (via /page), not what the model wrote. Without a price (e.g. the waitlist)
+// it shows the card text from fatos.yaml instead.
 function offerCard(markdown) {
-  const { offer, guarantee_days: guarantee } = page;
-  if (!offer.sales_url_card || offer.price == null) return null;
+  const { offer } = page;
+  if (!offer.sales_url_card || !offer.button) return null;
+  const hasPrice = offer.price != null;
+  if (!hasPrice && !offer.card_title) return null;
   const salesHost = new URL(offer.sales_url_card).host;
   const aboutBuying =
-    /R\$\s?\d/.test(markdown) || /garantir minha vaga/i.test(markdown) || markdown.includes(salesHost);
+    (hasPrice && /R\$\s?\d/.test(markdown)) ||
+    markdown.toLowerCase().includes(offer.button.toLowerCase()) ||
+    markdown.includes(salesHost);
   if (!aboutBuying) return null;
 
+  const [summary, detail] = hasPrice ? priceSummary() : [escapeHtml(offer.card_title), offer.card_detail ?? ""];
+  const card = document.createElement("div");
+  card.className = "offer";
+  card.innerHTML =
+    `<div><div class="offer-price">${summary}</div>` +
+    `<div class="offer-items">${escapeHtml(detail)}</div></div>` +
+    `<a class="btn" href="${escapeHtml(offer.sales_url_card)}" target="_blank" rel="noopener">${escapeHtml(offer.button)}</a>`;
+  return card;
+}
+
+// [price line as HTML, details as text] for an offer with a price.
+function priceSummary() {
+  const { offer, guarantee_days: guarantee } = page;
   const price = new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -458,14 +479,7 @@ function offerCard(markdown) {
   const items = [offer.access && `acesso ${offer.access}`, guarantee && `${guarantee} dias de garantia`]
     .filter(Boolean)
     .join(" · ");
-
-  const card = document.createElement("div");
-  card.className = "offer";
-  card.innerHTML =
-    `<div><div class="offer-price">${escapeHtml(price)} <span>à vista${escapeHtml(installments)}</span></div>` +
-    `<div class="offer-items">${escapeHtml(items)}</div></div>` +
-    `<a class="btn" href="${escapeHtml(offer.sales_url_card)}" target="_blank" rel="noopener">Garantir minha vaga</a>`;
-  return card;
+  return [`${escapeHtml(price)} <span>à vista${escapeHtml(installments)}</span>`, items];
 }
 
 function escapeHtml(text) {
@@ -551,7 +565,7 @@ function friendlyLink(url) {
     const host = new URL(url).host;
     if (host === "wa.me") return { url, label: "WhatsApp" };
     const sales = page.offer.sales_url_card;
-    if (sales && host === new URL(sales).host) return { url: sales, label: "página da oferta" };
+    if (sales && host === new URL(sales).host) return { url: sales, label: page.offer.button_short ?? "página da oferta" };
   } catch {}
   return { url, label: null };
 }

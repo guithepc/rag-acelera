@@ -30,6 +30,14 @@ TYPE_KEY = "tipo"
 ACTIVE_CAMPAIGN_KEY = "campanha_ativa"
 OFFERS_KEY = "ofertas"
 
+# Keys of an offer that only the page uses (button and card text). The model never sees them.
+BUTTON_KEY = "botao"
+SHORT_BUTTON_KEY = "botao_curto"
+CARD_TITLE_KEY = "card_titulo"
+CARD_DETAIL_KEY = "card_detalhe"
+PAGE_ONLY_OFFER_KEYS = (BUTTON_KEY, SHORT_BUTTON_KEY, CARD_TITLE_KEY, CARD_DETAIL_KEY)
+DEFAULT_BUTTON = "Garantir minha vaga"
+
 DEFAULT_SOURCE = "Acelera Dev"
 
 
@@ -54,6 +62,15 @@ class KnowledgeBase:
     @property
     def active_campaign(self) -> str:
         return str(self.facts[ACTIVE_CAMPAIGN_KEY])
+
+    @property
+    def active_offer(self) -> dict[str, Any]:
+        return cast(dict[str, Any], self.facts[OFFERS_KEY][self.active_campaign])
+
+    @property
+    def button(self) -> str:
+        """Text of the button under the answer, which opens the offer's page."""
+        return str(self.active_offer.get(BUTTON_KEY) or DEFAULT_BUTTON)
 
 
 class InvalidContentError(Exception):
