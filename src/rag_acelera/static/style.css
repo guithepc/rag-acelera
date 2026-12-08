@@ -157,6 +157,7 @@ a { color: var(--link); }
   white-space: nowrap;
 }
 
+.btn[hidden] { display: none; }
 .btn:hover { opacity: 0.88; }
 
 .icon-btn {

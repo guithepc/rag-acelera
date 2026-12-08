@@ -176,17 +176,19 @@ The page does not trust the model's text to show lessons and price:
 - **Citations:** the page finds "Módulo 06, Aula 02" in the answer and looks up title and duration in `/page`, which comes from the content. A cited lesson that does not exist stays out of the table.
 - **Price:** when the answer talks about price, the offer card is built from the values in `/page` (from `fatos.yaml`), not from what the model wrote.
 
-`/page` returns the active offer (`name`, `price`, `installments`, `access`, `ends_on`, plus `sales_url_card` and `sales_url_header`: the sales page with UTMs, never the checkout), `guarantee_days` and the list of public lessons (`module`, `lesson`, `title`, `duration`), never their text.
+`/page` returns the active offer (`name`, `price`, `installments`, `access`, `ends_on`, `button`, `button_short`, `card_title`, `card_detail`, plus `sales_url_card` and `sales_url_header`: the offer's page with UTMs, never the checkout), `guarantee_days` and the list of public lessons (`module`, `lesson`, `title`, `duration`), never their text.
 
 ## Campaigns
 
-`fatos.yaml` has `campanha_ativa` (currently `black_friday_2026`).
+`fatos.yaml` has `campanha_ativa` (currently `lista_espera`: enrollment is closed and the chat points to the waitlist).
 
 - **Facts:** only the active campaign's offer goes into the fixed block.
 - **RAG:** every public chunk is indexed with its campaign. Retrieval returns chunks with no campaign and those of the active campaign.
 - **Full context:** the loader only includes files without `campanha:` or with the active campaign.
 
-Switching to `regular` and restarting the server removes everything that is Black Friday only (PCT-33).
+- **Button and card:** each offer names its button (`botao`, `botao_curto`) and, when it has no price, the card text (`card_titulo`, `card_detalhe`). The page shows them; the model only gets the button name, inside the rule that tells it to point to the button.
+
+Switching campaigns is a content change plus a server restart (PCT-33 moved from `black_friday_2026` to `lista_espera`).
 
 ## Protecting the paid content
 

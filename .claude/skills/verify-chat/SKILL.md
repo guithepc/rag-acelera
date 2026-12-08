@@ -38,9 +38,9 @@ To drive an instance that is already running (for example the human's on port 80
 Stable selectors used by the script (keep them when changing the page):
 
 - question field: `get_by_label("Sua pergunta")`; send: `get_by_role("button", name="Enviar")`
-- suggestions: `get_by_role("button", name="É pra mim?")`, `"O que tem em cada módulo?"`, `"Quanto custa?"`
+- suggestions: `get_by_role("button", name="É pra mim?")`, `"O que tem em cada módulo?"`, `"Quando abrem as vagas?"`
 - theme: `get_by_role("button", name="Alternar tema claro e escuro")`
-- sales page button: `get_by_role("link", name="Garantir vaga")`
+- header button (sales page or waitlist): `locator("#buy")`. Its text is `botao_curto` in `fatos.yaml`
 - messages: `.msg-user`, `.msg-assistant`; while answering, `.msg-assistant.typing`
 - citations: `.citation` in the text, `.sources` table with `.source` rows; price card `.offer`; error `.error`
 

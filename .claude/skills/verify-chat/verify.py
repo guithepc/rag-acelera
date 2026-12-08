@@ -115,11 +115,14 @@ def run(
     if journey == "home":
         shot("page")
         title = page.get_by_role("heading", name="Onde a sua carreira está travando hoje?")
-        checkout = page.get_by_role("link", name="Garantir vaga").get_attribute("href") or ""
+        # The header button's text comes from fatos.yaml (botao_curto), so find it by id.
+        button = page.locator("#buy")
+        link = button.get_attribute("href") or ""
         return {
-            "ok": title.is_visible() and checkout.startswith("https://"),
+            "ok": title.is_visible() and button.is_visible() and link.startswith("https://"),
             "campaign": page.text_content("#campaign"),
-            "checkout": checkout,
+            "button": button.inner_text(),
+            "link": link,
         }
 
     if journey == "streaming":
@@ -147,8 +150,7 @@ def run(
         }
 
     if journey == "offer":
-        page.get_by_role("button", name="Quanto custa?").click()
-        wait_for_answer(page, 0)
+        ask(page, "Quanto custa?")
         card = page.locator(".msg-assistant .offer")
         shot("answer")
         text = card.inner_text() if card.count() else None

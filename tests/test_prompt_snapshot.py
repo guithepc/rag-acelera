@@ -35,9 +35,9 @@ FULL_CONTEXT_PROMPT = (
     "não estão à venda.\n"
     "- Links: copie exatamente como estão em <fatos>, sem encurtar nem tirar "
     "parâmetros.\n"
-    "- Não escreva link para comprar: logo abaixo da sua resposta a tela mostra "
-    'o preço e o botão "Garantir minha vaga", que abre a página da oferta. '
-    "Quando a pessoa quiser comprar, diga para clicar nesse botão.\n"
+    '- Não escreva link: logo abaixo da sua resposta a tela mostra o botão "Garantir '
+    'minha vaga", que abre a página oficial. Quando a pessoa quiser seguir, diga para '
+    "clicar nesse botão.\n"
     "</regras>\n"
     "\n"
     "<fatos>\n"
@@ -83,9 +83,9 @@ RAG_FIXED_PROMPT = (
     "não estão à venda.\n"
     "- Links: copie exatamente como estão em <fatos>, sem encurtar nem tirar "
     "parâmetros.\n"
-    "- Não escreva link para comprar: logo abaixo da sua resposta a tela mostra "
-    'o preço e o botão "Garantir minha vaga", que abre a página da oferta. '
-    "Quando a pessoa quiser comprar, diga para clicar nesse botão.\n"
+    '- Não escreva link: logo abaixo da sua resposta a tela mostra o botão "Garantir '
+    'minha vaga", que abre a página oficial. Quando a pessoa quiser seguir, diga para '
+    "clicar nesse botão.\n"
     "- <base> traz só os trechos mais relevantes para a pergunta atual, não o "
     "curso inteiro. Se algo não aparece ali, não afirme que o curso não tem: "
     "diga que não encontrou essa informação e indique o contato da equipe que "

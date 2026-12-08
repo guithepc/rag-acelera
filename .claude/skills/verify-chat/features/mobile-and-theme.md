@@ -21,5 +21,5 @@ Preconditions: server started by the script; fresh context, light system theme.
 
 ## Gotchas
 
-- On a phone only three suggestions show (`É pra mim?`, `O que tem em cada módulo?`, `Quanto custa?`). The other two are hidden so the page fits.
+- On a phone only three suggestions show (`É pra mim?`, `O que tem em cada módulo?`, `Quando abrem as vagas?`). The other two are hidden so the page fits.
 - The theme lives in `localStorage` (`theme`). In a fresh context it does not exist, and the page follows the system theme.
